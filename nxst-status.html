@@ -129,6 +129,7 @@
   .pill.progress{background:var(--warn-bg);color:var(--warn)}
   .pill.blocked{background:var(--bad-bg);color:var(--bad)}
   .pill.pending{background:rgba(56,189,248,.12);color:var(--accent2)}
+  .pill.passed{background:rgba(52,211,153,.14);color:var(--ok)}
   .gate .metric{font-family:var(--mono);color:var(--text);font-weight:700}
 
   /* tokenomics */
@@ -249,7 +250,9 @@
     <h1>Mainnet: <span class="notlive">NOT LIVE YET</span></h1>
     <p class="lede">
       The NexaStream Chain is in <strong>genesis preparation</strong>. The software runs and has been
-      proven on a local testnet, but <strong>no public mainnet exists today</strong>: there is no live
+      proven on a local testnet, but <strong>no public mainnet exists today</strong>. When it launches,
+      it will start in a <strong>single-validator phase</strong>: one validator, operated by the founder.
+      There is no live
       chain to transact on, no public RPC, no explorer, and <strong>NXST is worth US$ 0</strong> —
       no listing, no liquidity, no official sale, and no promise of appreciation, APY, or dividends.
     </p>
@@ -257,10 +260,10 @@
     <div class="hero-grid">
       <div class="card readiness" aria-label="Launch readiness">
         <div>
-          <div class="big">0 <span>of 9 launch gates passed</span></div>
+          <div class="big">2 <span>of 9 launch gates passed</span></div>
         </div>
-        <div class="meter" role="img" aria-label="Readiness meter: 0 of 9 gates passed">
-          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <div class="meter" role="img" aria-label="Readiness meter: 2 of 9 gates passed">
+          <i class="passed"></i><i class="passed"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
         </div>
         <p class="note">
           This is the launch countdown: <strong style="color:var(--text)">gates, not dates</strong>.
@@ -276,9 +279,9 @@
           A working Cosmos SDK + CometBFT proof-of-stake chain, proven on a local testnet,
           with approved tokenomics and a production chain-id reserved:
           <span class="mono" style="color:var(--text)">nexastream-1</span>.
-          What does not exist yet: independent validators, a 24/7 node, founder keys,
-          external audit, legal review, and the genesis itself. Details below — nothing here
-          is live until the gates say so.
+          What does not exist yet: a founder-operated 24/7 machine, founder keys, multisig
+          signatories, a frozen release, and the genesis itself. Independent validators join
+          after genesis, in phase 2. Details below — nothing here is live until the gates say so.
         </p>
       </div>
     </div>
@@ -297,7 +300,7 @@
       <div class="stage">
         <span class="tag now">We are here</span>
         <h3>Genesis preparation</h3>
-        <p>Recruiting independent volunteer validators and clearing the 9 launch gates below.</p>
+        <p>Clearing the remaining launch gates for a founder-operated single-validator genesis; independent validators join after genesis.</p>
       </div>
       <div class="stage">
         <span class="tag off">Not live</span>
@@ -324,97 +327,108 @@
     <div class="wrap">
       <h2>Genesis readiness dashboard</h2>
       <p class="sub">
-        Nine gates stand between today and a sovereign mainnet. A single-validator network would
-        not be a decentralized mainnet — it would be one server with a chain attached — so genesis
-        waits until independent operators, keys, audit, and legal review are real.
+        Nine gates stand between today and genesis. The network will start with
+        <strong style="color:var(--text)">one validator, operated by the founder</strong> — plainly:
+        a <strong style="color:var(--text)">single point of failure</strong> (if the validator machine
+        is offline, the network halts until it returns; there is no failover), with
+        <strong style="color:var(--text)">no Byzantine fault tolerance and no independent
+        decentralization</strong> in this phase. One operator produces every block. Do not treat the
+        network as decentralized until independent validators hold a majority of voting power —
+        this page will say when that changes. Chain ID <span class="mono" style="color:var(--text)">nexastream-1</span>,
+        fixed supply 1,000,000,000 NXST, advertising revenue 49 / 50 / 1, Pro 50 / 50,
+        NXST starting at US$ 0 with no listing, liquidity, or price promise.
       </p>
 
       <div class="gates">
         <article class="gate">
           <div class="num">01</div>
           <div>
-            <h3>Revenue split correction <span class="pill progress">In progress</span></h3>
-            <p>The revenue module still divides advertising revenue 50/50. It is being corrected and
-            verified today to the approved <span class="metric">49 / 50 / 1</span> split (NexaStream /
-            creators / viewer reward fund), with Pro kept at 50/50 and exact accounting tests.
-            Launching before this passes would lock the wrong split into genesis.</p>
+            <h3>Revenue split correction <span class="pill passed">Passed</span></h3>
+            <p>The revenue module now divides advertising revenue
+            <span class="metric">49 / 50 / 1</span> (NexaStream / creators / viewer reward fund),
+            with Pro kept at 50/50, exact accounting, and tests that fail if advertising revenue
+            ever reverts to 50/50.</p>
           </div>
         </article>
 
         <article class="gate">
           <div class="num">02</div>
           <div>
-            <h3>Independent volunteer validators <span class="pill blocked">Blocked</span></h3>
-            <p><span class="metric">0 confirmed</span> of a minimum <span class="metric">3 volunteers + the founder</span>
-            (4 total, so the chain survives any one validator going offline). The recruitment target is
-            <span class="metric">6 volunteers</span> (7 total). See the validator section below.</p>
+            <h3>Single-validator deployment package <span class="pill passed">Passed</span></h3>
+            <p>Rehearsed end to end with disposable keys: one validator producing blocks,
+            <span class="metric">49 / 50 / 1</span> proven on-chain, crash restart with continuity,
+            encrypted backup and restore, and administrative RPC bound to
+            <span class="metric">localhost only</span>.</p>
           </div>
         </article>
 
         <article class="gate">
           <div class="num">03</div>
           <div>
-            <h3>24/7 node infrastructure <span class="pill blocked">Blocked</span></h3>
-            <p><span class="metric">No 24/7 node exists yet.</span> The network is designed to run on
-            independent operators' own machines — no paid big-tech cloud is required or wanted —
-            but those machines have not been recruited yet.</p>
+            <h3>Founder-operated 24/7 machine <span class="pill blocked">Blocked</span></h3>
+            <p><span class="metric">No 24/7 machine exists yet.</span> The initial validator runs on
+            the founder's own machine — no paid big-tech cloud — and a phone cannot be the
+            permanent node. Until this machine exists, there is nothing to launch on.</p>
           </div>
         </article>
 
         <article class="gate">
           <div class="num">04</div>
           <div>
-            <h3>Founder keys <span class="pill pending">Pending</span></h3>
-            <p><span class="metric">Not generated.</span> Only the founder generates and controls the
-            founder wallet, validator, and treasury keys — nobody else ever requests, generates, or
-            stores them. Without them there is no genesis ceremony.</p>
+            <h3>Founder key ceremony <span class="pill pending">Pending</span></h3>
+            <p><span class="metric">Keys not generated.</span> Only the founder generates and controls
+            the founder wallet, validator, and treasury keys — nobody else ever requests, generates,
+            or stores them. Without the ceremony there is no genesis.</p>
           </div>
         </article>
 
         <article class="gate">
           <div class="num">05</div>
           <div>
-            <h3>External security audit <span class="pill pending">Pending</span></h3>
-            <p><span class="metric">Not completed.</span> Internal tests on a local testnet are not an
-            audit. An independent external review must pass before real value could ever rely on the chain.</p>
+            <h3>Final genesis approval <span class="pill pending">Pending</span></h3>
+            <p>The <span class="metric">nexastream-1</span> genesis has
+            <span class="metric">not been created or launched</span>. Its final configuration and
+            hash must be verified and explicitly approved by the founder before any start.</p>
           </div>
         </article>
 
         <article class="gate">
           <div class="num">06</div>
           <div>
-            <h3>Legal review <span class="pill pending">Pending</span></h3>
-            <p><span class="metric">Not completed.</span> Token distribution, validator grants, and
-            jurisdictional questions need a legal opinion before launch. No public sale is planned
-            or authorized without one.</p>
+            <h3>Multisig signatories <span class="pill pending">Pending</span></h3>
+            <p><span class="metric">No signatories named yet.</span> Treasury allocations are not
+            activated until the multisignature signatories and threshold are configured and
+            approved.</p>
           </div>
         </article>
 
         <article class="gate">
           <div class="num">07</div>
           <div>
-            <h3>Genesis launch <span class="pill blocked">Not launched</span></h3>
-            <p>The <span class="metric">nexastream-1</span> genesis has <span class="metric">not been created or launched</span>.
-            It will be published with its hash before any coordinated start, once gates 1–6 pass.</p>
+            <h3>Viewer-fund distribution rule <span class="pill pending">Pending</span></h3>
+            <p>The <span class="metric">1%</span> viewer reward fund accumulates in an identifiable
+            account; the rule for distributing it to viewers still needs founder approval before
+            genesis.</p>
           </div>
         </article>
 
         <article class="gate">
           <div class="num">08</div>
           <div>
-            <h3>Public RPC <span class="pill blocked">Not operational</span></h3>
-            <p><span class="metric">No public RPC endpoint exists.</span> Any endpoint claiming to serve
-            the NXST mainnet today is not official. Endpoints will be listed here only when they are
-            actually running against a live chain.</p>
+            <h3>External audit &amp; legal review <span class="pill pending">Pending</span></h3>
+            <p><span class="metric">Not completed.</span> Internal tests are not an audit. Genesis
+            waits for an independent external security audit and legal review — or the founder's
+            written acceptance of that risk.</p>
           </div>
         </article>
 
         <article class="gate">
           <div class="num">09</div>
           <div>
-            <h3>Public explorer <span class="pill blocked">Not operational</span></h3>
-            <p><span class="metric">No block explorer exists yet</span>, because there are no mainnet
-            blocks to explore. It ships with the network, not before it.</p>
+            <h3>Frozen release build <span class="pill pending">Pending</span></h3>
+            <p><span class="metric">No frozen production release yet.</span> The exact binary that
+            launches genesis must be frozen, reproducibly built, and published with its hash
+            before any coordinated start.</p>
           </div>
         </article>
       </div>
@@ -481,7 +495,7 @@
             <li><span class="swatch" style="background:#38bdf8"></span>NexaStream<span class="pct">49%</span></li>
             <li><span class="swatch" style="background:#fbbf24"></span>Viewer reward fund<span class="pct">1%</span></li>
           </ul>
-          <p style="margin-top:12px">The 1% belongs to viewers, not the founder. This split is the one being corrected and verified in gate 01.</p>
+          <p style="margin-top:12px">The 1% belongs to viewers, not the founder. This split is corrected, tested, and proven on-chain in rehearsal (gate 01).</p>
         </div>
 
         <div class="card">
@@ -561,15 +575,16 @@
     <div class="wrap">
       <h2>Architecture</h2>
       <p class="sub">
-        A sovereign Cosmos chain designed to run on independent operators' machines instead of paid
-        big-tech cloud. “Designed” and “future” below mean exactly that — none of it serves a live
+        A Cosmos chain designed to run on operators' own machines instead of paid big-tech cloud,
+        starting with one founder-operated validator and opening to independent operators after
+        genesis. “Designed” and “future” below mean exactly that — none of it serves a live
         public network today.
       </p>
       <div class="arch">
         <div class="card">
           <span class="state design">Built · local testnet</span>
           <h3>Cosmos SDK + CometBFT</h3>
-          <p>Proof-of-stake consensus with Byzantine fault tolerance. Blocks are final once committed; more than 2/3 of voting power must be online to produce them.</p>
+          <p>Proof-of-stake consensus. Blocks are final once committed; more than 2/3 of voting power must be online to produce them. With one validator there is no Byzantine fault tolerance — that arrives only as independent validators join (4 tolerate 1 faulty, 7 tolerate 2).</p>
         </div>
         <div class="card">
           <span class="state design">Designed</span>
@@ -603,13 +618,15 @@
   <!-- ================= VALIDATORS ================= -->
   <section id="validators">
     <div class="wrap">
-      <h2>Volunteer validators wanted</h2>
+      <h2>Volunteer validators wanted — phase 2</h2>
       <p class="sub">
-        The mainnet cannot launch without independent operators — today there are
-        <strong style="color:var(--text)">0 of the minimum 3 volunteers</strong> (plus the founder;
-        6 volunteers is the target). Validators run on their own machines: an old PC, a mini-PC,
-        or a Raspberry Pi 4/5 with an SSD is enough to start. No paid cloud is required, and
-        independence is the point — different people, hardware, and locations.
+        Independent validators join <strong style="color:var(--text)">after genesis — no hard
+        fork</strong>. Today there are <strong style="color:var(--text)">0 confirmed volunteers</strong>;
+        the milestones are <strong style="color:var(--text)">4 validators tolerate 1 faulty</strong>
+        and <strong style="color:var(--text)">7 tolerate 2</strong>. Validators run on their own
+        machines: an old PC, a mini-PC, or a Raspberry Pi 4/5 with an SSD is enough to start.
+        No paid cloud is required, and independence is the point — different people, hardware,
+        and locations.
       </p>
 
       <div class="two-col">
@@ -638,8 +655,8 @@
           <h3>A volunteer validator does</h3>
           <ul class="ticks">
             <li>Run the open-source node software on hardware they control.</li>
-            <li>Submit a genesis transaction (gentx) with their self-delegation before launch.</li>
-            <li>Appear on the public genesis cohort list before genesis — transparency is the anti-Sybil rule.</li>
+            <li>Join after genesis with a create-validator transaction and their self-delegation — no hard fork.</li>
+            <li>Appear on the public cohort list — transparency is the anti-Sybil rule.</li>
             <li>Vote in governance with their stake, like every other validator.</li>
           </ul>
         </div>
@@ -658,12 +675,12 @@
       <div class="grant">
         <div class="amount">100,000 NXST genesis grant</div>
         <p>
-          Each confirmed genesis volunteer (cohort of up to <strong>10</strong>) receives
-          <strong>100,000 NXST</strong> at genesis, drawn from the validator/staking rewards allocation —
-          total supply does not change. The volunteer self-delegates <strong>90,000 NXST</strong> in the
-          gentx and keeps <strong>10,000 NXST</strong> liquid for fees and operation. The founder
-          self-delegates the same <strong>90,000 NXST</strong>, so every genesis validator starts with
-          equal voting power and the chain keeps producing blocks even if the founder is offline.
+          Each confirmed cohort volunteer (up to <strong>10</strong>) receives
+          <strong>100,000 NXST</strong>, drawn from the validator/staking rewards allocation —
+          total supply does not change. The volunteer self-delegates <strong>90,000 NXST</strong>
+          and keeps <strong>10,000 NXST</strong> liquid for fees and operation. The founder
+          self-delegates the same <strong>90,000 NXST</strong>, so validators start with equal
+          voting power as the set grows from 1 to 4 to 7.
         </p>
         <p>
           Honest value of that grant today: <strong>US$ 0</strong>. NXST has no market, and it may never
@@ -677,8 +694,8 @@
         <a class="btn" href="https://nexastream.org/">nexastream.org</a>
       </div>
       <p class="fineprint">
-        Include your moniker, country, hardware, and experience. One grant per operator; the genesis
-        cohort list is published before genesis. Applying costs nothing and guarantees nothing.
+        Include your moniker, country, hardware, and experience. One grant per operator; the cohort
+        list is published openly. Applying costs nothing and guarantees nothing.
       </p>
 
       <div class="scam" role="note">
@@ -704,9 +721,10 @@
       <a href="mailto:founder@nexastream.org">founder@nexastream.org</a>
     </div>
     <p>
-      Status as of December 27, 2026: mainnet not live, genesis not launched, 0 of 9 launch gates
-      passed, 0 volunteer validators confirmed, NXST worth US$ 0 with no listing, liquidity, or
-      official sale. Nothing on this page is financial advice or a promise of price, yield, or launch date.
+      Status as of December 27, 2026: mainnet not live, genesis not launched, 2 of 9 launch gates
+      passed, initial phase single-validator operated by the founder (single point of failure,
+      no Byzantine fault tolerance, no independent decentralization), 0 volunteer validators
+      confirmed for phase 2, NXST worth US$ 0 with no listing, liquidity, or official sale. Nothing on this page is financial advice or a promise of price, yield, or launch date.
     </p>
     <p>This page will be updated when a gate actually passes — not before.</p>
   </div>
