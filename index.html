@@ -528,6 +528,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <button class="navitem" data-nav="pro"></button>
     <button class="navitem" data-nav="premium"></button>
     <button class="navitem" data-nav="revenue"></button>
+    <button class="navitem" data-nav="watchtomine"></button>
     <button class="navitem" data-nav="live"></button>
     <button class="navitem" data-nav="network"></button>
     <button class="navitem" data-nav="blockchain"></button>
@@ -554,7 +555,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <button class="navitem" data-nav="profile"></button>
     <div class="app-dl"><h3>NexaStream Android app — now on Google Play</h3><p>Official app, version 3.1.0 · Production rollout in 178 countries/regions · Ages 12+.</p><a class="btn primary small" style="width:100%" href="https://play.google.com/store/apps/details?id=com.rork.nexastream" target="_blank" rel="noopener">Get it on Google Play</a><button class="linkbtn" id="appDlDetails" type="button" style="margin-top:6px">App details</button></div>
     <div class="side-lang"><label for="langSelectSide">LANGUAGE</label><select id="langSelectSide" aria-label="Language"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option></select></div>
-    <div class="side-foot"><div id="sideAuth"></div><p class="local-note">Local-first MVP — accounts and local videos live in this browser; safety reports are delivered by email to the designated contact.</p><nav aria-label="Official NexaStream policies and support" style="display:grid;gap:7px;margin-top:14px;font-size:13px;font-weight:700"><a href="https://nexastream.org/child-safety.html">Child Safety Standards</a><a href="https://nexastream.org/community-guidelines.html">Community Guidelines</a><a href="https://nexastream.org/privacy.html">Privacy Policy</a><a href="https://nexastream.org/terms.html">Terms of Service</a><a href="https://nexastream.org/delete-account.html">Delete account / data</a><a href="https://nexastream.org/support.html">Support &amp; safety contact</a><a href="https://nexastream.org/revenue-sharing.html">Revenue Sharing (50/50)</a><a href="https://nexastream.org/monetization-terms.html">Creator Monetization Terms</a></nav></div>
+    <div class="side-foot"><div id="sideAuth"></div><p class="local-note">Local-first MVP — accounts and local videos live in this browser; safety reports are delivered by email to the designated contact.</p><nav aria-label="Official NexaStream policies and support" style="display:grid;gap:7px;margin-top:14px;font-size:13px;font-weight:700"><a href="https://nexastream.org/child-safety.html">Child Safety Standards</a><a href="https://nexastream.org/community-guidelines.html">Community Guidelines</a><a href="https://nexastream.org/privacy.html">Privacy Policy</a><a href="https://nexastream.org/terms.html">Terms of Service</a><a href="https://nexastream.org/delete-account.html">Delete account / data</a><a href="https://nexastream.org/support.html">Support &amp; safety contact</a><a href="https://nexastream.org/revenue-sharing.html">Revenue Sharing (50/50)</a><a href="https://nexastream.org/monetization-terms.html">Creator Monetization Terms</a><a href="https://nexastream.org/watch-to-mine-terms.html">Watch to Mine Terms</a></nav></div>
   </aside>
 
   <main class="main" id="mainContent" tabindex="-1">
@@ -712,6 +713,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
     <!-- REVENUE & PAYOUTS — combined split model: ads 49/50/1 + subscriptions 50/50 -->
     <section class="view" id="view-revenue"><div id="revenueContent"></div></section>
+    <section class="view" id="view-watchtomine"><div id="watchToMineContent"></div></section>
 
     <!-- NOTIFICATIONS (Phase 2) -->
     <section class="view" id="view-notifications"><div id="notifContent"></div></section>
@@ -7629,6 +7631,291 @@ function nxQrMatrix(text){
     window.renderRevenue=renderRevenue;
   }
   window.__cpwValidate={ evm:CPW.evm.ok, btc:CPW.btc.ok, sol:CPW.sol.ok };
+})();
+
+</script>
+<script>
+/* Watch to Mine reward accounting core (pure, testable).
+   Credits are pending internal accounting units denominated in NXST terms.
+   They are NOT on-chain NXST, NOT withdrawable, and carry no USD value while
+   the NXST mainnet is not live and the viewer rewards fund balance is US$ 0. */
+var WTM = (function(){
+  'use strict';
+  var RULES = {
+    minEligibleSeconds: 30,        // genuine playback needed per rewarded session
+    shortVideoRatio: 0.8,          // videos shorter than 2x minimum: need 80% watched
+    creditsPerSession: 1,          // 1 pending internal credit per eligible session
+    dailyCreditCap: 120,
+    monthlyCreditCap: 2000,
+    maxRewardedSessionsPerVideoPerDay: 3,
+    sameVideoCooldownMs: 10 * 60 * 1000,
+    maxTickDeltaSeconds: 2.5,      // seek jumps larger than this never count as watched
+    maxPlaybackRate: 2
+  };
+  function dayKey(ts){ var d = new Date(ts); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function monthKey(ts){ var d = new Date(ts); return d.getFullYear()+'-'+(d.getMonth()+1); }
+  function requiredSeconds(durationSec){
+    if (!durationSec || !isFinite(durationSec) || durationSec <= 0) return RULES.minEligibleSeconds;
+    if (durationSec < RULES.minEligibleSeconds * 2) return Math.max(5, Math.ceil(durationSec * RULES.shortVideoRatio));
+    return RULES.minEligibleSeconds;
+  }
+  /* Accumulate genuine watched seconds from player ticks.
+     tick = {currentTime, playing, visible, playbackRate} */
+  function createSession(sessionId, videoId, durationSec, startedAt){
+    return { sessionId: sessionId, videoId: videoId, durationSec: durationSec || 0,
+             startedAt: startedAt, lastTime: null, watchedSeconds: 0, credited: false };
+  }
+  function tick(session, t){
+    if (!session || session.credited) return session;
+    if (!t || !t.playing || !t.visible) { session.lastTime = null; return session; }
+    if ((t.playbackRate || 1) > RULES.maxPlaybackRate) { session.lastTime = t.currentTime; return session; }
+    if (session.lastTime != null){
+      var delta = t.currentTime - session.lastTime;
+      if (delta > 0 && delta <= RULES.maxTickDeltaSeconds) session.watchedSeconds += delta;
+    }
+    session.lastTime = t.currentTime;
+    return session;
+  }
+  function isEligible(session){
+    return !!session && !session.credited &&
+      session.watchedSeconds >= requiredSeconds(session.durationSec);
+  }
+  function sumCredits(entries, pred){
+    var s = 0; for (var i=0;i<entries.length;i++) if (pred(entries[i])) s += entries[i].credits;
+    return s;
+  }
+  /* Attempt to credit a session into the ledger. Idempotent by sessionId.
+     Returns {ok, reason, entry}. Never creates on-chain tokens. */
+  function credit(entries, session, title, now){
+    if (!session) return { ok:false, reason:'no-session' };
+    for (var i=0;i<entries.length;i++)
+      if (entries[i].sessionId === session.sessionId) return { ok:false, reason:'duplicate-session' };
+    if (!isEligible(session)) return { ok:false, reason:'not-eligible' };
+    var dk = dayKey(now), mk = monthKey(now);
+    var today = sumCredits(entries, function(e){ return dayKey(e.createdAt) === dk; });
+    if (today + RULES.creditsPerSession > RULES.dailyCreditCap) return { ok:false, reason:'daily-cap' };
+    var month = sumCredits(entries, function(e){ return monthKey(e.createdAt) === mk; });
+    if (month + RULES.creditsPerSession > RULES.monthlyCreditCap) return { ok:false, reason:'monthly-cap' };
+    var sameVideoToday = entries.filter(function(e){
+      return e.videoId === session.videoId && dayKey(e.createdAt) === dk; });
+    if (sameVideoToday.length >= RULES.maxRewardedSessionsPerVideoPerDay)
+      return { ok:false, reason:'per-video-daily-cap' };
+    var last = sameVideoToday[sameVideoToday.length-1];
+    if (last && now - last.createdAt < RULES.sameVideoCooldownMs)
+      return { ok:false, reason:'same-video-cooldown' };
+    var entry = {
+      id: 'wtm-' + session.sessionId,
+      sessionId: session.sessionId,
+      videoId: session.videoId,
+      title: String(title || ''),
+      watchedSeconds: Math.round(session.watchedSeconds),
+      credits: RULES.creditsPerSession,
+      status: 'pending-internal',   // not on-chain, not withdrawable
+      createdAt: now
+    };
+    entries.push(entry);
+    session.credited = true;
+    return { ok:true, reason:'credited', entry: entry };
+  }
+  function summarize(entries, now){
+    var dk = dayKey(now), mk = monthKey(now), weekAgo = now - 7*24*3600*1000;
+    var total = sumCredits(entries, function(){ return true; });
+    var watchSec = 0; for (var i=0;i<entries.length;i++) watchSec += entries[i].watchedSeconds || 0;
+    return {
+      totalEarned: total,
+      today: sumCredits(entries, function(e){ return dayKey(e.createdAt) === dk; }),
+      week: sumCredits(entries, function(e){ return e.createdAt >= weekAgo; }),
+      month: sumCredits(entries, function(e){ return monthKey(e.createdAt) === mk; }),
+      pendingBalance: total,       // everything is pending while mainnet is not live
+      availableBalance: 0,         // nothing is withdrawable today
+      totalWatchSeconds: watchSec,
+      eligibleViews: entries.length
+    };
+  }
+  return { RULES: RULES, requiredSeconds: requiredSeconds, createSession: createSession,
+           tick: tick, isEligible: isEligible, credit: credit, summarize: summarize,
+           dayKey: dayKey, monthKey: monthKey };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = WTM;
+
+
+/* ---------- Watch to Mine v8.0 (pending internal credits) ----------
+   Honest state: NXST mainnet is not live, real ad revenue received is US$ 0,
+   and the viewer rewards fund (1% of net received ad revenue) is US$ 0 today.
+   Credits below are pending internal accounting units denominated in NXST
+   terms: not on-chain, not withdrawable, no USD value promised. Validation
+   runs locally in this browser; there is no production reward backend yet,
+   so no server-side or anti-bot validation is claimed. No CPU/GPU mining
+   happens here: "mine" means earning viewer-reward credits by watching. */
+(function(){
+  var WTM_KEY = 'nexastream_watch_to_mine_ledger_v1';
+  function wtmLoad(){
+    try { var d = JSON.parse(localStorage.getItem(WTM_KEY)); if (Array.isArray(d)) return d; } catch(e){}
+    return [];
+  }
+  function wtmSave(entries){ try { localStorage.setItem(WTM_KEY, JSON.stringify(entries)); } catch(e){} }
+  function wtmFmtTime(sec){
+    sec = Math.round(sec || 0);
+    var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+    return h ? h+'h '+m+'m' : (m ? m+'m '+s+'s' : s+'s');
+  }
+  function wtmCard(label, value, note){
+    return '<div class="panel" style="padding:16px"><div style="color:var(--muted);font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">'+esc(label)+'</div>'+
+      '<div style="font-size:26px;font-weight:800;margin:6px 0 2px">'+esc(value)+'</div>'+
+      (note ? '<div style="color:var(--muted);font-size:12.5px;line-height:1.5">'+esc(note)+'</div>' : '')+'</div>';
+  }
+  function renderWatchToMine(){
+    var el = $('watchToMineContent'); if (!el) return;
+    var entries = wtmLoad();
+    var sum = WTM.summarize(entries, Date.now());
+    var u = (typeof me === 'function') ? me() : null;
+    var hist = entries.slice().reverse().slice(0, 50).map(function(e){
+      return '<div style="display:flex;gap:12px;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">'+
+        '<div style="min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px">'+esc(e.title || e.videoId)+'</b>'+
+        '<span style="color:var(--muted);font-size:12.5px">'+esc(new Date(e.createdAt).toLocaleString())+' · watched '+esc(wtmFmtTime(e.watchedSeconds))+' · session '+esc(e.sessionId)+'</span></div>'+
+        '<div style="text-align:right"><b>+'+esc(e.credits)+' credit</b><br><span style="color:var(--muted);font-size:12.5px">pending internal — not on-chain</span></div></div>';
+    }).join('');
+    el.innerHTML =
+      '<h2 class="section-title">Watch to Mine</h2>'+
+      '<p style="color:var(--muted);line-height:1.65;max-width:860px">Watch videos, earn viewer-reward credits. Advertising revenue is split <b>49% NexaStream / 50% creators / 1% viewer rewards fund</b> on net revenue actually received and reconciled; Pro subscriptions stay <b>50/50</b> at US$ 2.50/month. Tips go wallet-to-wallet with no platform split.</p>'+
+      '<div class="panel" style="border-left:4px solid var(--accent);margin:16px 0;line-height:1.65">'+
+        '<b>Current status — read before earning.</b> The NXST mainnet is <b>not live yet</b>, real advertising revenue received so far is <b>US$ 0</b>, and the viewer rewards fund balance today is <b>US$ 0</b>. '+
+        'Credits you earn now are <b>pending internal accounting credits</b> denominated in NXST terms: they are <b>not on-chain NXST, not withdrawable, and have no promised USD value</b>. '+
+        'No tokens are created by watching: the fixed supply of 1,000,000,000 NXST is unchanged, and any future conversion can only come from the real, reconciled viewer rewards fund — never more than the fund actually holds. '+
+        'Reward validation currently runs <b>locally in your browser</b> (there is no production reward backend yet), and your ledger below is stored on this device. '+
+        'Watching never mines with your CPU or GPU.</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:16px 0">'+
+        wtmCard('Total earned', sum.totalEarned + ' credits', 'pending internal credits')+
+        wtmCard("Today's rewards", sum.today + ' credits', 'daily cap ' + WTM.RULES.dailyCreditCap + ' credits')+
+        wtmCard('This week', sum.week + ' credits', 'last 7 days')+
+        wtmCard('This month', sum.month + ' credits', 'monthly cap ' + WTM.RULES.monthlyCreditCap + ' credits')+
+        wtmCard('Available balance', '0 NXST', 'nothing is withdrawable while mainnet is not live')+
+        wtmCard('Pending balance', sum.pendingBalance + ' credits', 'not on-chain, not withdrawable')+
+        wtmCard('Total watch time', wtmFmtTime(sum.totalWatchSeconds), 'eligible rewarded sessions')+
+        wtmCard('Eligible views', String(sum.eligibleViews), 'sessions that met the rules')+
+      '</div>'+
+      '<div class="two-col" style="align-items:start">'+
+        '<div class="panel"><h2>How eligibility works</h2><ul style="line-height:1.7;color:var(--muted);padding-left:18px;margin:0">'+
+          '<li>Watch at least '+WTM.RULES.minEligibleSeconds+' seconds of genuine playback (short videos: 80% of the video).</li>'+
+          '<li>Seeking ahead, background/hidden tabs, paused playback and speed above '+WTM.RULES.maxPlaybackRate+'x do not count.</li>'+
+          '<li>Each rewarded session has a unique session ID; the same session can never be credited twice.</li>'+
+          '<li>At most '+WTM.RULES.maxRewardedSessionsPerVideoPerDay+' rewarded sessions per video per day, with a 10-minute cooldown between them.</li>'+
+          '<li>Daily cap '+WTM.RULES.dailyCreditCap+' credits, monthly cap '+WTM.RULES.monthlyCreditCap+' credits. Artificial views, automated playback and fraudulent engagement earn nothing and can void credits.</li>'+
+          '<li>Full rules: <a href="https://nexastream.org/watch-to-mine-terms.html">Watch to Mine Terms</a>.</li></ul></div>'+
+        '<div class="panel"><h2>Account &amp; fund status</h2><ul style="line-height:1.7;color:var(--muted);padding-left:18px;margin:0">'+
+          '<li>Account: '+(u ? 'signed in as @'+esc(u.username)+' (local profile on this device)' : 'not signed in — credits are stored on this device only')+'</li>'+
+          '<li>Ledger: local to this browser, exportable below. Clearing browser data deletes it.</li>'+
+          '<li>Viewer rewards fund: 1% of net ad revenue received and reconciled. Balance today: <b>US$ 0</b>.</li>'+
+          '<li>Withdrawal eligibility: none today. Withdrawals can only exist after mainnet launch, a funded viewer rewards pool, wallet verification and published conversion rules.</li>'+
+          '<li>Platforms: this page works in mobile and desktop browsers (Android, iOS/iPadOS Safari, Windows, macOS, Linux). Native desktop builds exist for Windows and Linux; there is no native macOS or iOS app today.</li></ul>'+
+          '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">'+
+          '<button class="btn" id="wtmExport">Export my ledger (JSON)</button>'+
+          '<button class="btn ghost" id="wtmClear">Delete local ledger</button></div></div>'+
+      '</div>'+
+      '<div class="panel" style="margin-top:16px"><h2>Reward history</h2>'+
+        (hist || '<p style="color:var(--muted);margin:0">No rewarded sessions yet. Watch a video for at least '+WTM.RULES.minEligibleSeconds+' seconds and your first pending credit will appear here.</p>')+
+      '</div>';
+    var ex = $('wtmExport');
+    if (ex) ex.onclick = function(){
+      var blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(),
+        status: 'pending internal credits — not on-chain, not withdrawable', entries: entries }, null, 2)],
+        { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'nexastream-watch-to-mine-ledger.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    };
+    var cl = $('wtmClear');
+    if (cl) cl.onclick = function(){
+      if (!confirm('Delete your local Watch to Mine ledger on this device? This cannot be undone.')) return;
+      wtmSave([]); renderWatchToMine(); toast('Local Watch to Mine ledger deleted.');
+    };
+  }
+  window.renderWatchToMine = renderWatchToMine;
+
+  /* navigation: add the Watch to Mine view to go() */
+  var _wtmPrevGo = go;
+  go = function(view, arg){
+    if (view === 'watchtomine'){
+      currentView = 'watchtomine';
+      document.querySelectorAll('.view').forEach(function(s){ s.classList.remove('active'); });
+      var sec = $('view-watchtomine'); if (sec) sec.classList.add('active');
+      pauseAllVideos();
+      renderChrome();
+      renderWatchToMine();
+      window.scrollTo(0, 0);
+      return;
+    }
+    _wtmPrevGo(view, arg);
+  };
+  window.go = go;
+
+  /* chrome: label the Watch to Mine sidebar button */
+  var WTM_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10.5 9l4.5 2.5-4.5 2.5z" fill="currentColor" stroke="none"/><path d="M8 21h8"/></svg>';
+  var _wtmPrevChrome = renderChrome;
+  renderChrome = function(){
+    _wtmPrevChrome();
+    document.querySelectorAll('.sidebar [data-nav="watchtomine"]').forEach(function(b){
+      b.innerHTML = WTM_ICON + '<span>Watch to Mine</span>';
+      b.classList.toggle('active', currentView === 'watchtomine');
+      b.style.display = '';
+      b.onclick = function(){ go('watchtomine'); closeDrawer(); };
+    });
+  };
+  window.renderChrome = renderChrome;
+  renderChrome();
+
+  /* player integration: genuine-viewing session tracking on the watch player */
+  if (typeof renderWatch === 'function'){
+    var _wtmPrevRenderWatch = renderWatch;
+    renderWatch = function(id){
+      _wtmPrevRenderWatch(id);
+      var player = $('watchPlayer'); if (!player) return;
+      var v = (typeof findVideo === 'function') ? findVideo(id) : null;
+      var title = v ? v.title : String(id);
+      var sessionId = 'wtm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      var session = WTM.createSession(sessionId, String(id), v && v.durationSec ? v.durationSec : 0, Date.now());
+      var bar = document.createElement('div');
+      bar.className = 'desc-box';
+      bar.style.marginTop = '12px';
+      bar.setAttribute('aria-live', 'polite');
+      var wrap = player.closest ? player.closest('.watch') : null;
+      if (wrap) wrap.insertBefore(bar, wrap.children[2] || null); else player.parentNode.appendChild(bar);
+      function paint(msg){
+        var need = WTM.requiredSeconds(session.durationSec || player.duration || 0);
+        var got = Math.min(Math.floor(session.watchedSeconds), need);
+        bar.innerHTML = '<b>Watch to Mine:</b> ' + esc(msg || (got + 's / ' + need + 's of genuine playback for 1 pending internal credit (not on-chain, not withdrawable).')) +
+          ' <button class="btn small ghost" type="button" id="wtmOpenDash">My rewards</button>';
+        var b = bar.querySelector('#wtmOpenDash');
+        if (b) b.onclick = function(){ go('watchtomine'); };
+      }
+      paint();
+      player.addEventListener('loadedmetadata', function(){
+        if (player.duration && isFinite(player.duration)) session.durationSec = player.duration;
+        paint();
+      });
+      player.addEventListener('timeupdate', function(){
+        if (session.credited) return;
+        WTM.tick(session, { currentTime: player.currentTime, playing: !player.paused && !player.ended,
+          visible: document.visibilityState === 'visible', playbackRate: player.playbackRate || 1 });
+        if (WTM.isEligible(session)){
+          var entries = wtmLoad();
+          var res = WTM.credit(entries, session, title, Date.now());
+          if (res.ok){
+            wtmSave(entries);
+            paint('Eligible session complete: +1 pending internal credit recorded in your local ledger. Mainnet is not live yet, so it is not on-chain or withdrawable.');
+            toast('Watch to Mine: +1 pending internal credit (not on-chain).');
+          } else {
+            session.credited = true;
+            paint('This session reached the viewing requirement but was not credited (' + res.reason + '). See the Watch to Mine rules.');
+          }
+          return;
+        }
+        paint();
+      });
+    };
+    window.renderWatch = renderWatch;
+  }
 })();
 
 </script>
