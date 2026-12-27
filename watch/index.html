@@ -654,20 +654,31 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       </div>
       <div class="panel app-update" id="desktopApp" style="margin-bottom:22px">
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">NexaStream Desktop app — Linux &amp; Windows</h2><span class="pro-badge">NEW · DESKTOP</span></div>
-        <p style="margin-top:12px;color:var(--muted);font-size:14.5px;line-height:1.65">Get the free NexaStream desktop app for <b>Linux</b> and <b>Windows</b>: the full live <b>https://nexastream.org/</b> — feed, Shorts, uploads, Creator Studio, wallet and Premium — in a desktop window, always up to date. Like the Android app, it is an Electron shell that loads the live website, not a native rewrite, so it never falls behind the site.</p>
+        <p style="margin-top:12px;color:var(--muted);font-size:14.5px;line-height:1.65">Get the free NexaStream desktop app for <b>Linux</b> and <b>Windows</b>: the full live <b>https://nexastream.org/</b> — feed, Shorts, uploads, Creator Studio, wallet and Premium — in a desktop window, always up to date. The new <b>Tauri</b> build is much lighter — a 1.7 MB Windows installer instead of 110 MB — and loads the live website in a native window, so it never falls behind the site. The previous Electron build stays available below as an alternative.</p>
+        <h3>Tauri build (recommended, much smaller)</h3>
         <div class="share-row">
-          <a class="btn small primary" href="https://github.com/Railancosta/nexastream/releases/download/desktop-v1.0/NexaStream-Desktop-Linux.AppImage" style="text-decoration:none">Download for Linux (AppImage)</a>
-          <a class="btn small primary" href="https://github.com/Railancosta/nexastream/releases/download/desktop-v1.0/NexaStream-Desktop-Windows.zip" style="text-decoration:none">Download for Windows (ZIP)</a>
-          <a class="btn small" href="https://github.com/Railancosta/nexastream/releases/tag/desktop-v1.0" target="_blank" rel="noopener" style="text-decoration:none">Release notes &amp; checksums</a>
+          <a class="btn small primary" href="https://github.com/nexastream-org/nexastream/releases/download/desktop-tauri-v1.0/NexaStream-Desktop-Tauri-Windows-Setup.exe" style="text-decoration:none">Windows installer (1.7 MB)</a>
+          <a class="btn small primary" href="https://github.com/nexastream-org/nexastream/releases/download/desktop-tauri-v1.0/NexaStream-Desktop-Tauri-Linux.AppImage" style="text-decoration:none">Linux AppImage (81.3 MB)</a>
+          <a class="btn small" href="https://github.com/nexastream-org/nexastream/releases/download/desktop-tauri-v1.0/NexaStream-Desktop-Tauri-Linux.deb" style="text-decoration:none">Linux .deb (2.6 MB)</a>
+          <a class="btn small" href="https://github.com/nexastream-org/nexastream/releases/download/desktop-tauri-v1.0/NexaStream-Desktop-Tauri-Windows.exe" style="text-decoration:none">Windows portable (4.4 MB)</a>
+          <a class="btn small" href="https://github.com/nexastream-org/nexastream/releases/tag/desktop-tauri-v1.0" target="_blank" rel="noopener" style="text-decoration:none">Tauri release notes &amp; checksums</a>
+        </div>
+        <h3>Electron build (alternative)</h3>
+        <div class="share-row">
+          <a class="btn small" href="https://github.com/nexastream-org/nexastream/releases/download/desktop-v1.0/NexaStream-Desktop-Linux.AppImage" style="text-decoration:none">Download for Linux (AppImage)</a>
+          <a class="btn small" href="https://github.com/nexastream-org/nexastream/releases/download/desktop-v1.0/NexaStream-Desktop-Windows.zip" style="text-decoration:none">Download for Windows (ZIP)</a>
+          <a class="btn small" href="https://github.com/nexastream-org/nexastream/releases/tag/desktop-v1.0" target="_blank" rel="noopener" style="text-decoration:none">Release notes &amp; checksums</a>
         </div>
         <h3>App details</h3>
         <ul>
-          <li><b>Linux:</b> NexaStream-Desktop-Linux.AppImage · 108,162,867 bytes (about 103 MB) · make it executable (<b>chmod +x</b>) and run it. Smoke-tested: loads the real site.</li>
-          <li><b>Windows:</b> NexaStream-Desktop-Windows.zip · 115,276,606 bytes (about 110 MB) · unzip and run <b>NexaStream.exe</b>. Not yet tested on a real Windows machine.</li>
-          <li><b>Unsigned builds:</b> there is no paid code-signing certificate yet, so Windows SmartScreen will warn on first run — choose <b>More info &gt; Run anyway</b> only if you downloaded it from this official page or the official GitHub release.</li>
+          <li><b>Tauri · Windows:</b> NexaStream-Desktop-Tauri-Windows-Setup.exe · 1,696,495 bytes (about 1.7 MB), or the portable NexaStream-Desktop-Tauri-Windows.exe · 4,392,960 bytes (about 4.4 MB). Requires the Microsoft WebView2 Runtime (preinstalled on most Windows 10/11 PCs). Not yet tested on a real Windows machine.</li>
+          <li><b>Tauri · Linux:</b> NexaStream-Desktop-Tauri-Linux.AppImage · 81,267,192 bytes (about 81.3 MB) · make it executable (<b>chmod +x</b>) and run it; smoke-tested loading the real site, but video playback inside the AppImage is not yet verified. Or NexaStream-Desktop-Tauri-Linux.deb · 2,606,642 bytes (about 2.6 MB), which uses your system WebKitGTK.</li>
+          <li><b>Electron · Linux:</b> NexaStream-Desktop-Linux.AppImage · 108,162,867 bytes (about 103 MB) · make it executable (<b>chmod +x</b>) and run it. Smoke-tested: loads the real site.</li>
+          <li><b>Electron · Windows:</b> NexaStream-Desktop-Windows.zip · 115,276,606 bytes (about 110 MB) · unzip and run <b>NexaStream.exe</b>. Not yet tested on a real Windows machine.</li>
+          <li><b>Unsigned builds:</b> Tauri and Electron builds are both unsigned — there is no paid code-signing certificate yet, so Windows SmartScreen will warn on first run — choose <b>More info &gt; Run anyway</b> only if you downloaded it from this official page or the official GitHub release.</li>
           <li><b>macOS:</b> no build yet — it requires a Mac, an Apple Developer account, signing and notarization.</li>
         </ul>
-        <div class="hash-box">SHA-256 Linux: a6656bdf8736c1d80bee9a55c1fdc6d3df4759340c349a263a399a606feda019<br>SHA-256 Windows: 19689d9afd11c45c9947041dfb6bf711d14d5694d669671b29f59b8cb9c5487c</div>
+        <div class="hash-box">SHA-256 Tauri Linux AppImage: 60d7b2750b42024d88c6874f20aafec58f8a3eef50eaa799de6beec97325b454<br>SHA-256 Tauri Linux .deb: ee908ad39b7ff9515d10444e197aaef13a3dd0e755441bd75849d5e9c4d95863<br>SHA-256 Tauri Windows Setup: a2c0045882337c71ada83611065a337e6af20d132dcbd92bf838c31ce47fe5fe<br>SHA-256 Tauri Windows portable: 3328d7fc3b3be08985f9fd1014222aee5c92eea134d10c1985e8f8801c26f0f9<br>SHA-256 Electron Linux: a6656bdf8736c1d80bee9a55c1fdc6d3df4759340c349a263a399a606feda019<br>SHA-256 Electron Windows: 19689d9afd11c45c9947041dfb6bf711d14d5694d669671b29f59b8cb9c5487c</div>
       </div>
       <div id="homeContent"></div>
     </section>
@@ -1477,9 +1488,9 @@ function renderCreatorPlan(){
     'Promotion marketplace — real wallet payments with the 50/50 split recorded in the ledger',
     'Embeddable player and oEmbed for every video',
     'DAO governance on the Phase 4 test chain — proposals and votes weighted by real NST test balances',
-    { text:'Desktop app (Electron/Tauri) — needs a native build, code signing and distribution', status:'BLOCKED' },
+    { text:'Desktop app — unsigned Electron and Tauri builds for Linux/Windows are distributed from the home page; code signing and signed auto-updates still pending', status:'BLOCKED' },
     { text:'Partnerships — a business step (contact, API key exchange, agreement); no partner is integrated or claimed', status:'BLOCKED' }
-  ], 'APIs, SDK, marketplace, embed/oEmbed and the testnet DAO are live in this app — open <b>Developers</b>, <b>Marketplace</b> and <b>Ecosystem</b>. The unsigned Linux/Windows desktop shell exists; a native signed build and distribution are still pending, and partnerships stay an honest business step with zero invented partners.');
+  ], 'APIs, SDK, marketplace, embed/oEmbed and the testnet DAO are live in this app — open <b>Developers</b>, <b>Marketplace</b> and <b>Ecosystem</b>. Unsigned Electron and Tauri desktop builds for Linux/Windows are distributed from the home page; code signing and signed auto-updates are still pending, and partnerships stay an honest business step with zero invented partners.');
   $('creatorPlanContent').innerHTML = html;
 }
 </script>
@@ -4480,7 +4491,7 @@ function renderEcosystem(){
   '</div></div>' +
 
   '<div class="two-col" style="margin-top:22px"><div class="panel"><h2>Desktop app <span class="badge-pend">UNSIGNED SHELL LIVE</span></h2>' +
-  '<p style="font-size:14.5px;line-height:1.65"><b>Current state:</b> a free unsigned Electron shell for <b>Linux and Windows</b> already exists and loads the live https://nexastream.org/ in a desktop window (see the Desktop section on the home view); there is no macOS build. <b>Desktop app (Electron/Tauri) — needs a native build, code signing and distribution</b> before it can ship as a signed, auto-updating product: platform build machines, code-signing certificates (Apple Developer ID and Windows Authenticode) and a distribution/update channel do not exist yet, and none is claimed.</p>' +
+  '<p style="font-size:14.5px;line-height:1.65"><b>Current state:</b> free unsigned <b>Tauri</b> and Electron builds for <b>Linux and Windows</b> load the live https://nexastream.org/ in a desktop window (see the Desktop section on the home view; the Tauri Windows installer is 1.7 MB and needs WebView2, and Windows builds are not yet tested on a real Windows machine); there is no macOS build. <b>Code signing and signed auto-updates</b> are still pending before it can ship as a signed, auto-updating product: code-signing certificates (Apple Developer ID and Windows Authenticode) do not exist yet, and none is claimed.</p>' +
   '<h3 style="font-size:15px;margin:16px 0 8px">System requirements (planned)</h3><p class="kv">Windows 10 or later (64-bit) · macOS 12 or later · Ubuntu 20.04 or later · 4 GB RAM · 300 MB free disk · internet connection for the live backend and Mainnet RPC.</p>' +
   '<h3 style="font-size:15px;margin:16px 0 8px">What it will include</h3><p class="kv">The full NexaStream app (feed, Shorts, Studio, wallet and test chain) in a native window, system-tray upload progress, desktop notifications, and signed auto-updates — the same account and data model as the web and Android apps.</p></div>' +
 
@@ -7755,17 +7766,35 @@ var WTM = (function(){
      tick = {currentTime, playing, visible, playbackRate} */
   function createSession(sessionId, videoId, durationSec, startedAt){
     return { sessionId: sessionId, videoId: videoId, durationSec: durationSec || 0,
-             startedAt: startedAt, lastTime: null, watchedSeconds: 0, credited: false };
+             startedAt: startedAt, lastTime: null, lastWall: null, watchedSeconds: 0, credited: false };
   }
+  /* tick = {currentTime, playing, visible, playbackRate, now?}
+     now (wall-clock ms) is the anti-seek anchor: genuine playback can never
+     advance currentTime faster than wall time x playbackRate, so we credit
+     min(currentTime delta, wall delta x rate + small tolerance). This keeps
+     counting when timeupdate is sparse/throttled on mobile (deltas > 2.5s
+     used to be discarded whole, leaving the counter stuck at 0s) while a
+     seek jump still earns only the real wall-clock portion. Without now,
+     the legacy per-tick cap applies. */
   function tick(session, t){
     if (!session || session.credited) return session;
-    if (!t || !t.playing || !t.visible) { session.lastTime = null; return session; }
-    if ((t.playbackRate || 1) > RULES.maxPlaybackRate) { session.lastTime = t.currentTime; return session; }
+    if (!t || !t.playing || !t.visible) { session.lastTime = null; session.lastWall = null; return session; }
+    var rate = t.playbackRate || 1;
+    if (rate > RULES.maxPlaybackRate) { session.lastTime = t.currentTime; session.lastWall = (t.now != null ? t.now : null); return session; }
     if (session.lastTime != null){
       var delta = t.currentTime - session.lastTime;
-      if (delta > 0 && delta <= RULES.maxTickDeltaSeconds) session.watchedSeconds += delta;
+      if (delta > 0){
+        if (t.now != null && session.lastWall != null){
+          var wallDelta = Math.max(0, (t.now - session.lastWall) / 1000);
+          var maxGenuine = wallDelta * rate + 0.75;
+          session.watchedSeconds += Math.min(delta, maxGenuine);
+        } else if (delta <= RULES.maxTickDeltaSeconds) {
+          session.watchedSeconds += delta;
+        }
+      }
     }
     session.lastTime = t.currentTime;
+    session.lastWall = (t.now != null ? t.now : null);
     return session;
   }
   function isEligible(session){
@@ -7973,23 +8002,51 @@ if (typeof module !== 'undefined' && module.exports) module.exports = WTM;
       bar.setAttribute('aria-live', 'polite');
       var wrap = player.closest ? player.closest('.watch') : null;
       if (wrap) wrap.insertBefore(bar, wrap.children[2] || null); else player.parentNode.appendChild(bar);
+      var lastPainted = null;
       function paint(msg){
         var need = WTM.requiredSeconds(session.durationSec || player.duration || 0);
         var got = Math.min(Math.floor(session.watchedSeconds), need);
-        bar.innerHTML = '<b>Watch to Mine:</b> ' + esc(msg || (got + 's / ' + need + 's of genuine playback for 1 pending internal credit (not on-chain, not withdrawable).')) +
+        var text = msg || (got + 's / ' + need + 's of genuine playback for 1 pending internal credit (not on-chain, not withdrawable).');
+        if (text === lastPainted) return;
+        lastPainted = text;
+        bar.innerHTML = '<b>Watch to Mine:</b> ' + esc(text) +
           ' <button class="btn small ghost" type="button" id="wtmOpenDash">My rewards</button>';
         var b = bar.querySelector('#wtmOpenDash');
         if (b) b.onclick = function(){ go('watchtomine'); };
       }
       paint();
-      player.addEventListener('loadedmetadata', function(){
-        if (player.duration && isFinite(player.duration)) session.durationSec = player.duration;
-        paint();
-      });
-      player.addEventListener('timeupdate', function(){
+      /* Genuine-playback sampler. Do not rely on timeupdate alone: on mobile
+         it can be sparse/throttled and a single swapped/recreated <video>
+         element silently orphaned the old listener, leaving the counter at
+         0s. Sample every 250ms with a wall-clock anchor, rebind if the
+         player element is replaced, and suspend counting while an ad break
+         has swapped the element src away from the content (ad playback must
+         never earn viewer credits). */
+      var contentSrc = player.currentSrc || player.src || '';
+      var done = false;
+      function sample(){
+        if (done) return;
+        if (!document.contains(bar)){ done = true; clearInterval(iv); return; }
+        var cur = $('watchPlayer');
+        if (cur && cur !== player){
+          player = cur;
+          contentSrc = player.currentSrc || player.src || contentSrc;
+          session.lastTime = null; session.lastWall = null;
+          bindPlayer();
+        }
+        if (player.duration && isFinite(player.duration) && player.duration > 0 &&
+            (!session.durationSec || Math.abs(session.durationSec - player.duration) > 1) &&
+            (!contentSrc || (player.currentSrc || player.src) === contentSrc))
+          session.durationSec = player.duration;
+        var srcNow = player.currentSrc || player.src || '';
+        if (!contentSrc && srcNow) contentSrc = srcNow;
+        var onContent = !contentSrc || !srcNow || srcNow === contentSrc;
+        if (!onContent){ session.lastTime = null; session.lastWall = null; return; }
         if (session.credited) return;
-        WTM.tick(session, { currentTime: player.currentTime, playing: !player.paused && !player.ended,
-          visible: document.visibilityState === 'visible', playbackRate: player.playbackRate || 1 });
+        WTM.tick(session, { currentTime: player.currentTime || 0,
+          playing: !player.paused && !player.ended && player.readyState >= 2,
+          visible: document.visibilityState === 'visible',
+          playbackRate: player.playbackRate || 1, now: Date.now() });
         if (WTM.isEligible(session)){
           var entries = wtmLoad();
           var res = WTM.credit(entries, session, title, Date.now());
@@ -7997,14 +8054,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = WTM;
             wtmSave(entries);
             paint('Eligible session complete: +1 pending internal credit recorded in your local ledger. Mainnet is not live yet, so it is not on-chain or withdrawable.');
             toast('Watch to Mine: +1 pending internal credit (not on-chain).');
+            if ($('watchToMineContent') && currentView === 'watchtomine') renderWatchToMine();
           } else {
             session.credited = true;
             paint('This session reached the viewing requirement but was not credited (' + res.reason + '). See the Watch to Mine rules.');
           }
+          done = true; clearInterval(iv);
           return;
         }
         paint();
-      });
+      }
+      function bindPlayer(){
+        ['play','playing','pause','ended','seeking','seeked','ratechange','loadedmetadata','timeupdate']
+          .forEach(function(ev){ player.addEventListener(ev, sample); });
+      }
+      bindPlayer();
+      document.addEventListener('visibilitychange', sample);
+      var iv = setInterval(sample, 250);
     };
     window.renderWatch = renderWatch;
   }
