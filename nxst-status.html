@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Official status of the NexaStream Chain (NXST): mainnet is not live yet. Genesis readiness gates, tokenomics, architecture, and volunteer validator recruitment." />
+<link rel="icon" href="data:," />
+<title>NXST Status — NexaStream Chain</title>
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LRBS6SYLZS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LRBS6SYLZS');
+</script>
+<!-- GoatCounter -->
+<script data-goatcounter="https://nexastream.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+  :root{
+    --bg:#07090f; --bg2:#0b0f1a; --panel:#101625; --panel2:#141c30;
+    --line:#232e4a; --line-soft:#1a2338;
+    --text:#eef2fb; --muted:#a7b2c9; --faint:#7c89a6;
+    --accent:#5eead4; --accent2:#38bdf8; --violet:#a78bfa;
+    --warn:#fbbf24; --warn-bg:rgba(251,191,36,.10);
+    --bad:#fb7185; --bad-bg:rgba(251,113,133,.10);
+    --ok:#34d399; --ok-bg:rgba(52,211,153,.10);
+    --radius:16px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+  body{
+    margin:0;background:
+      radial-gradient(900px 480px at 85% -120px, rgba(56,189,248,.14), transparent 60%),
+      radial-gradient(760px 420px at -10% 240px, rgba(167,139,250,.12), transparent 60%),
+      var(--bg);
+    color:var(--text);font-family:var(--font);line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent2)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  button,input,select{min-height:40px;font:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+  /* ---------- top nav ---------- */
+  nav.top{
+    position:sticky;top:0;z-index:20;background:rgba(7,9,15,.88);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft);
+  }
+  nav.top .wrap{display:flex;align-items:center;gap:8px;min-height:56px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+  .brand{font-weight:800;letter-spacing:.02em;margin-right:auto;display:flex;align-items:center;gap:10px}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 4px var(--warn-bg);flex:none}
+  .brand small{display:block;font-weight:500;color:var(--faint);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+  nav.top a.navlink{
+    color:var(--muted);text-decoration:none;font-size:.92rem;font-weight:600;
+    padding:8px 10px;border-radius:10px;display:inline-flex;align-items:center;min-height:40px;
+  }
+  nav.top a.navlink:hover{color:var(--text);background:var(--panel)}
+  @media(max-width:640px){nav.top a.navlink{padding:8px 7px;font-size:.86rem}}
+
+  /* ---------- hero ---------- */
+  header.hero{padding:52px 0 34px}
+  .kicker{color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem;margin:0 0 14px}
+  h1{font-size:clamp(2.4rem,7.5vw,4.4rem);line-height:1.04;margin:0 0 16px;letter-spacing:-.02em;font-weight:850}
+  h1 .notlive{color:var(--warn);white-space:nowrap}
+  @media(max-width:480px){h1 .notlive{white-space:normal}}
+  .lede{font-size:clamp(1.02rem,2.4vw,1.18rem);color:var(--muted);max-width:46rem;margin:0 0 26px}
+  .lede strong{color:var(--text)}
+  .hero-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:stretch}
+  @media(max-width:820px){.hero-grid{grid-template-columns:1fr}}
+
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .card h3{margin:0 0 8px;font-size:1.02rem}
+  .card p{margin:0;color:var(--muted);font-size:.95rem}
+
+  /* readiness meter */
+  .readiness{display:flex;flex-direction:column;gap:14px}
+  .readiness .big{font-size:2.6rem;font-weight:850;line-height:1;letter-spacing:-.02em}
+  .readiness .big span{color:var(--faint);font-size:1.4rem;font-weight:700}
+  .meter{height:14px;border-radius:99px;background:#0a0f1d;border:1px solid var(--line);overflow:hidden;display:flex;gap:2px;padding:2px}
+  .meter i{flex:1;border-radius:99px;background:#263354}
+  .meter i.passed{background:var(--ok)}
+  .readiness .note{color:var(--muted);font-size:.92rem;margin:0}
+  .status-date{color:var(--faint);font-size:.85rem;font-family:var(--mono)}
+
+  /* stages */
+  .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  @media(max-width:820px){.stages{grid-template-columns:1fr 1fr}}
+  @media(max-width:460px){.stages{grid-template-columns:1fr}}
+  .stage{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:16px}
+  .stage .tag{display:inline-block;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px;margin-bottom:10px}
+  .tag.done{background:var(--ok-bg);color:var(--ok)}
+  .tag.now{background:var(--warn-bg);color:var(--warn)}
+  .tag.next{background:rgba(56,189,248,.12);color:var(--accent2)}
+  .tag.off{background:var(--bad-bg);color:var(--bad)}
+  .stage h3{margin:0 0 6px;font-size:.98rem}
+  .stage p{margin:0;color:var(--muted);font-size:.88rem}
+
+  .alert{
+    margin-top:18px;border:1px solid rgba(251,191,36,.45);background:var(--warn-bg);
+    border-radius:var(--radius);padding:18px 20px;display:flex;gap:14px;align-items:flex-start;
+  }
+  .alert .icon{flex:none;width:34px;height:34px;border-radius:10px;background:rgba(251,191,36,.18);display:grid;place-items:center;color:var(--warn);font-weight:900}
+  .alert p{margin:0;color:#fde68a;font-size:.96rem}
+  .alert strong{color:#fff7e0}
+
+  /* ---------- sections ---------- */
+  section{padding:44px 0 8px}
+  h2{font-size:clamp(1.55rem,4vw,2.1rem);letter-spacing:-.015em;margin:0 0 10px;font-weight:820}
+  .sub{color:var(--muted);max-width:48rem;margin:0 0 24px}
+
+  /* gates */
+  .gates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:820px){.gates{grid-template-columns:1fr}}
+  .gate{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:18px;display:flex;gap:14px}
+  .gate .num{
+    flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+    font-family:var(--mono);font-weight:700;font-size:.9rem;
+    background:#0a0f1d;border:1px solid var(--line);color:var(--faint);
+  }
+  .gate h3{margin:2px 0 5px;font-size:1rem;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .gate p{margin:0;color:var(--muted);font-size:.9rem}
+  .pill{font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .pill.progress{background:var(--warn-bg);color:var(--warn)}
+  .pill.blocked{background:var(--bad-bg);color:var(--bad)}
+  .pill.pending{background:rgba(56,189,248,.12);color:var(--accent2)}
+  .gate .metric{font-family:var(--mono);color:var(--text);font-weight:700}
+
+  /* tokenomics */
+  .supply{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  @media(max-width:820px){.supply{grid-template-columns:1fr 1fr}}
+  .stat{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:18px}
+  .stat .v{font-size:1.45rem;font-weight:850;letter-spacing:-.01em;line-height:1.15;overflow-wrap:anywhere}
+  .stat .l{color:var(--faint);font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-top:6px}
+  .stat .d{color:var(--muted);font-size:.86rem;margin-top:6px}
+
+  .alloc-bar{display:flex;height:34px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:6px 0 18px}
+  .alloc-bar button{border:0;padding:0;cursor:pointer;min-height:0;transition:filter .15s,opacity .15s;opacity:.55}
+  .alloc-bar button:hover,.alloc-bar button[aria-pressed="true"]{opacity:1;filter:brightness(1.15)}
+  .alloc-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:820px){.alloc-list{grid-template-columns:1fr}}
+  .alloc-row{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line-soft);border-radius:12px;padding:13px 15px;color:var(--text);
+  }
+  .alloc-row:hover{border-color:var(--line)}
+  .alloc-row[aria-pressed="true"]{border-color:var(--accent);background:var(--panel2)}
+  .swatch{flex:none;width:14px;height:14px;border-radius:4px}
+  .alloc-row .name{font-weight:650;font-size:.95rem;margin-right:auto}
+  .alloc-row .amt{font-family:var(--mono);color:var(--muted);font-size:.85rem;text-align:right}
+  .alloc-row .pct{font-weight:850;font-size:1.05rem;min-width:3.2rem;text-align:right}
+  .alloc-detail{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .alloc-detail h3{margin:0 0 6px;font-size:1.05rem}
+  .alloc-detail p{margin:0;color:var(--muted);font-size:.94rem}
+  .total-line{margin-top:14px;color:var(--muted);font-size:.92rem;font-family:var(--mono)}
+
+  /* splits + calculator */
+  .split-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:820px){.split-grid{grid-template-columns:1fr}}
+  .split-bar{display:flex;height:26px;border-radius:9px;overflow:hidden;margin:14px 0 12px;border:1px solid var(--line)}
+  .split-bar i{display:block}
+  .legend{list-style:none;margin:0;padding:0;display:grid;gap:7px;color:var(--muted);font-size:.92rem}
+  .legend li{display:flex;align-items:center;gap:10px}
+  .legend .pct{margin-left:auto;font-weight:800;color:var(--text);font-family:var(--mono)}
+
+  .calc{margin-top:14px}
+  .calc-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:6px 0 16px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .field input,.field select{
+    background:#0a0f1d;border:1px solid var(--line);border-radius:11px;color:var(--text);
+    padding:9px 13px;font-size:1rem;min-width:0;
+  }
+  .field input{width:180px}
+  .calc-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .calc-out .cell{background:#0a0f1d;border:1px solid var(--line-soft);border-radius:12px;padding:14px}
+  .calc-out .cell .v{font-size:1.2rem;font-weight:820;font-family:var(--mono);overflow-wrap:anywhere}
+  .calc-out .cell .l{color:var(--faint);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+  .fineprint{color:var(--faint);font-size:.85rem;margin-top:12px}
+
+  /* architecture */
+  .arch{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:900px){.arch{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.arch{grid-template-columns:1fr}}
+  .arch .card{padding:19px}
+  .arch .state{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:9px;display:block}
+  .state.design{color:var(--accent2)} .state.future{color:var(--violet)} .state.notop{color:var(--bad)}
+
+  /* validators */
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:820px){.two-col{grid-template-columns:1fr}}
+  ul.ticks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:9px;color:var(--muted);font-size:.94rem}
+  ul.ticks li{padding-left:26px;position:relative}
+  ul.ticks li::before{content:"";position:absolute;left:2px;top:.52em;width:8px;height:8px;border-radius:2px;background:var(--accent)}
+  ul.ticks.no li::before{background:var(--bad);border-radius:50%}
+  ul.ticks strong{color:var(--text)}
+  .grant{
+    margin-top:14px;border:1px solid rgba(94,234,212,.4);
+    background:linear-gradient(180deg,rgba(94,234,212,.08),rgba(94,234,212,.03));
+    border-radius:var(--radius);padding:22px;
+  }
+  .grant .amount{font-size:clamp(1.9rem,5vw,2.6rem);font-weight:850;letter-spacing:-.02em;line-height:1.1}
+  .grant p{color:var(--muted);margin:10px 0 0;max-width:52rem}
+  .grant strong{color:var(--text)}
+
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:12px 20px;border-radius:13px;
+    font-weight:750;text-decoration:none;font-size:.98rem;border:1px solid var(--line);
+    color:var(--text);background:var(--panel2);
+  }
+  .btn:hover{border-color:var(--accent2)}
+  .btn.primary{background:linear-gradient(90deg,#0ea5b7,#2563eb);border-color:transparent;color:#fff}
+  .btn.primary:hover{filter:brightness(1.12)}
+
+  .scam{border:1px solid rgba(251,113,133,.45);background:var(--bad-bg);border-radius:var(--radius);padding:20px 22px;margin-top:14px}
+  .scam h3{margin:0 0 8px;color:#fecdd3}
+  .scam p{margin:0;color:#fda4af;font-size:.95rem}
+  .scam strong{color:#fff1f2}
+
+  footer{margin-top:56px;border-top:1px solid var(--line-soft);padding:30px 0 44px;color:var(--faint);font-size:.9rem}
+  footer .links{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:16px}
+  footer a{color:var(--muted);text-decoration:none;font-weight:650;display:inline-flex;align-items:center;min-height:40px}
+  footer a:hover{color:var(--text)}
+  footer p{margin:0 0 8px;max-width:56rem}
+  .mono{font-family:var(--mono)}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Page sections">
+  <div class="wrap">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span>NexaStream Chain<small>NXST · Official status</small></span></div>
+    <a class="navlink" href="#readiness">Readiness</a>
+    <a class="navlink" href="#tokenomics">Tokenomics</a>
+    <a class="navlink" href="#architecture">Architecture</a>
+    <a class="navlink" href="#validators">Validators</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">NexaStream Chain · NXST</p>
+    <h1>Mainnet: <span class="notlive">NOT LIVE YET</span></h1>
+    <p class="lede">
+      The NexaStream Chain is in <strong>genesis preparation</strong>. The software runs and has been
+      proven on a local testnet, but <strong>no public mainnet exists today</strong>: there is no live
+      chain to transact on, no public RPC, no explorer, and <strong>NXST is worth US$ 0</strong> —
+      no listing, no liquidity, no official sale, and no promise of appreciation, APY, or dividends.
+    </p>
+
+    <div class="hero-grid">
+      <div class="card readiness" aria-label="Launch readiness">
+        <div>
+          <div class="big">0 <span>of 9 launch gates passed</span></div>
+        </div>
+        <div class="meter" role="img" aria-label="Readiness meter: 0 of 9 gates passed">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p class="note">
+          This is the launch countdown: <strong style="color:var(--text)">gates, not dates</strong>.
+          Genesis launches only when every gate below passes — no launch date is promised,
+          and website traffic is not blockchain readiness.
+        </p>
+        <span class="status-date">Status as of December 27, 2026</span>
+      </div>
+
+      <div class="card">
+        <h3>What exists today</h3>
+        <p>
+          A working Cosmos SDK + CometBFT proof-of-stake chain, proven on a local testnet,
+          with approved tokenomics and a production chain-id reserved:
+          <span class="mono" style="color:var(--text)">nexastream-1</span>.
+          What does not exist yet: independent validators, a 24/7 node, founder keys,
+          external audit, legal review, and the genesis itself. Details below — nothing here
+          is live until the gates say so.
+        </p>
+      </div>
+    </div>
+
+    <div class="stages" aria-label="Network stages">
+      <div class="stage">
+        <span class="tag done">Proven locally</span>
+        <h3>Development</h3>
+        <p>Chain code, revenue modules, and fee accounting built and tested in development.</p>
+      </div>
+      <div class="stage">
+        <span class="tag done">Proven locally</span>
+        <h3>Local testnet</h3>
+        <p>Block production, staking, mining rewards, and fee splits verified on a local network. Testnet NXST has no value.</p>
+      </div>
+      <div class="stage">
+        <span class="tag now">We are here</span>
+        <h3>Genesis preparation</h3>
+        <p>Recruiting independent volunteer validators and clearing the 9 launch gates below.</p>
+      </div>
+      <div class="stage">
+        <span class="tag off">Not live</span>
+        <h3>Live mainnet</h3>
+        <p><span class="mono">nexastream-1</span> has not launched. No blocks, no transactions, no market.</p>
+      </div>
+    </div>
+
+    <div class="alert" role="note">
+      <div class="icon" aria-hidden="true">!</div>
+      <p>
+        <strong>Anyone selling you NXST today is not selling the real thing.</strong>
+        There is no official sale, presale, listing, or liquidity. NXST starts at US$ 0 and may
+        stay at zero. Never send money or crypto to buy NXST, and never share a seed phrase
+        or private key with anyone claiming to represent NexaStream.
+      </p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ================= READINESS ================= -->
+  <section id="readiness">
+    <div class="wrap">
+      <h2>Genesis readiness dashboard</h2>
+      <p class="sub">
+        Nine gates stand between today and a sovereign mainnet. A single-validator network would
+        not be a decentralized mainnet — it would be one server with a chain attached — so genesis
+        waits until independent operators, keys, audit, and legal review are real.
+      </p>
+
+      <div class="gates">
+        <article class="gate">
+          <div class="num">01</div>
+          <div>
+            <h3>Revenue split correction <span class="pill progress">In progress</span></h3>
+            <p>The revenue module still divides advertising revenue 50/50. It is being corrected and
+            verified today to the approved <span class="metric">49 / 50 / 1</span> split (NexaStream /
+            creators / viewer reward fund), with Pro kept at 50/50 and exact accounting tests.
+            Launching before this passes would lock the wrong split into genesis.</p>
+          </div>
+        </article>
+
+        <article class="gate">
+          <div class="num">02</div>
+          <div>
+            <h3>Independent volunteer validators <span class="pill blocked">Blocked</span></h3>
+            <p><span class="metric">0 confirmed</span> of a minimum <span class="metric">3 volunteers + the founder</span>
+            (4 total, so the chain survives any one validator going offline). The recruitment target is
+            <span class="metric">6 volunteers</span> (7 total). See the validator section below.</p>
+          </div>
+        </article>
+
+        <article class="gate">
+          <div class="num">03</div>
+          <div>
+            <h3>24/7 node infrastructure <span class="pill blocked">Blocked</span></h3>
+            <p><span class="metric">No 24/7 node exists yet.</span> The network is designed to run on
+            independent operators' own machines — no paid big-tech cloud is required or wanted —
+            but those machines have not been recruited yet.</p>
+          </div>
+        </article>
+
+        <article class="gate">
+          <div class="num">04</div>
+          <div>
+            <h3>Founder keys <span class="pill pending">Pending</span></h3>
+            <p><span class="metric">Not generated.</span> Only the founder generates and controls the
+            founder wallet, validator, and treasury keys — nobody else ever requests, generates, or
+            stores them. Without them there is no genesis ceremony.</p>
+          </div>
+        </article>
+
+        <article class="gate">
+          <div class="num">05</div>
+          <div>
+            <h3>External security audit <span class="pill pending">Pending</span></h3>
+            <p><span class="metric">Not completed.</span> Internal tests on a local testnet are not an
+            audit. An independent external review must pass before real value could ever rely on the chain.</p>
+          </div>
+        </article>
+
+        <article class="gate">
+          <div class="num">06</div>
+          <div>
+            <h3>Legal review <span class="pill pending">Pending</span></h3>
+            <p><span class="metric">Not completed.</span> Token distribution, validator grants, and
+            jurisdictional questions need a legal opinion before launch. No public sale is planned
+            or authorized without one.</p>
+          </div>
+        </article>
+
+        <article class="gate">
+          <div class="num">07</div>
+          <div>
+            <h3>Genesis launch <span class="pill blocked">Not launched</span></h3>
+            <p>The <span class="metric">nexastream-1</span> genesis has <span class="metric">not been created or launched</span>.
+            It will be published with its hash before any coordinated start, once gates 1–6 pass.</p>
+          </div>
+        </article>
+
+        <article class="gate">
+          <div class="num">08</div>
+          <div>
+            <h3>Public RPC <span class="pill blocked">Not operational</span></h3>
+            <p><span class="metric">No public RPC endpoint exists.</span> Any endpoint claiming to serve
+            the NXST mainnet today is not official. Endpoints will be listed here only when they are
+            actually running against a live chain.</p>
+          </div>
+        </article>
+
+        <article class="gate">
+          <div class="num">09</div>
+          <div>
+            <h3>Public explorer <span class="pill blocked">Not operational</span></h3>
+            <p><span class="metric">No block explorer exists yet</span>, because there are no mainnet
+            blocks to explore. It ships with the network, not before it.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TOKENOMICS ================= -->
+  <section id="tokenomics">
+    <div class="wrap">
+      <h2>Tokenomics</h2>
+      <p class="sub">
+        Approved parameters for the genesis that has not happened yet. Fixed supply, no inflation,
+        no later minting — and, to repeat the part that matters: <strong style="color:var(--text)">NXST is
+        worth US$ 0 today</strong>, with no listing, no liquidity, no official sale, and no promise of
+        appreciation, staking APY, or dividends to holders.
+      </p>
+
+      <div class="supply">
+        <div class="stat">
+          <div class="v">1,000,000,000</div>
+          <div class="l">NXST total supply</div>
+          <div class="d">Fixed at genesis. No inflation, no posterior mint.</div>
+        </div>
+        <div class="stat">
+          <div class="v">US$ 0</div>
+          <div class="l">Price today</div>
+          <div class="d">No market, no listing, no liquidity, no official sale.</div>
+        </div>
+        <div class="stat">
+          <div class="v">0%</div>
+          <div class="l">Inflation</div>
+          <div class="d">Validator rewards come only from real network fees.</div>
+        </div>
+        <div class="stat">
+          <div class="v">nexastream-1</div>
+          <div class="l">Production chain-id</div>
+          <div class="d">Approved and reserved. The chain is not live.</div>
+        </div>
+      </div>
+
+      <h3 style="margin:26px 0 4px;font-size:1.15rem">Genesis allocation — sums to exactly 100%</h3>
+      <p style="color:var(--muted);margin:0 0 8px;font-size:.94rem">Select a segment to see what each allocation is for and the rules that bind it.</p>
+
+      <div class="alloc-bar" id="allocBar" role="group" aria-label="Genesis allocation bar"></div>
+      <div class="alloc-list" id="allocList"></div>
+      <div class="alloc-detail" id="allocDetail" aria-live="polite"></div>
+      <p class="total-line">25 + 20 + 15 + 15 + 10 + 10 + 5 = 100% · 1,000,000,000 NXST</p>
+
+      <h3 style="margin:36px 0 4px;font-size:1.15rem">How value flows</h3>
+      <p style="color:var(--muted);margin:0 0 16px;font-size:.94rem;max-width:52rem">
+        Platform revenue is business revenue shared with creators — it is not a dividend to token
+        holders. Network fees pay for security. The founder fees below are disclosed in the open,
+        capped in code, and earn exactly US$ 0 until real transactions exist.
+      </p>
+
+      <div class="split-grid">
+        <div class="card">
+          <h3>Advertising revenue — 49 / 50 / 1</h3>
+          <div class="split-bar" aria-hidden="true">
+            <i style="width:49%;background:#38bdf8"></i><i style="width:50%;background:#5eead4"></i><i style="width:1%;background:#fbbf24;min-width:4px"></i>
+          </div>
+          <ul class="legend">
+            <li><span class="swatch" style="background:#5eead4"></span>Creators<span class="pct">50%</span></li>
+            <li><span class="swatch" style="background:#38bdf8"></span>NexaStream<span class="pct">49%</span></li>
+            <li><span class="swatch" style="background:#fbbf24"></span>Viewer reward fund<span class="pct">1%</span></li>
+          </ul>
+          <p style="margin-top:12px">The 1% belongs to viewers, not the founder. This split is the one being corrected and verified in gate 01.</p>
+        </div>
+
+        <div class="card">
+          <h3>NexaStream Pro — US$ 2.50/month, 50 / 50</h3>
+          <div class="split-bar" aria-hidden="true">
+            <i style="width:50%;background:#5eead4"></i><i style="width:50%;background:#38bdf8"></i>
+          </div>
+          <ul class="legend">
+            <li><span class="swatch" style="background:#5eead4"></span>Creators<span class="pct">50%</span></li>
+            <li><span class="swatch" style="background:#38bdf8"></span>NexaStream<span class="pct">50%</span></li>
+          </ul>
+          <p style="margin-top:12px">One Pro plan at US$ 2.50/month. Subscription revenue is shared evenly with creators; holders receive no dividends.</p>
+        </div>
+
+        <div class="card">
+          <h3>Network fees — 70 / 20 / 10</h3>
+          <div class="split-bar" aria-hidden="true">
+            <i style="width:70%;background:#a78bfa"></i><i style="width:20%;background:#38bdf8"></i><i style="width:10%;background:#fb7185"></i>
+          </div>
+          <ul class="legend">
+            <li><span class="swatch" style="background:#a78bfa"></span>Validators &amp; delegators<span class="pct">70%</span></li>
+            <li><span class="swatch" style="background:#38bdf8"></span>Treasury / ecosystem<span class="pct">20%</span></li>
+            <li><span class="swatch" style="background:#fb7185"></span>Burned<span class="pct">10%</span></li>
+          </ul>
+          <p style="margin-top:12px">Every transaction fee is divided exactly, with no rounding loss. With zero inflation, this is the only source of staking rewards — no APY is promised.</p>
+        </div>
+
+        <div class="card">
+          <h3>Founder fees — 1%, disclosed and capped</h3>
+          <ul class="ticks">
+            <li><strong>Founder Protocol Fee: 1%</strong> on native-chain value transfers (tips, subscriptions, payments), paid on top by the sender — the recipient receives the full amount.</li>
+            <li><strong>Founder Reward Fee: 1%</strong> of gross mining and staking rewards; the beneficiary keeps 99%. Never charged on delegated principal.</li>
+            <li>Hard cap of 1% in code: governance may reduce it, never raise it without a public chain upgrade.</li>
+            <li>No transfer tax on the future wrapped ERC-20, so DEX pools keep working.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card calc">
+        <h3>Split calculator</h3>
+        <p style="margin-bottom:6px">Plain arithmetic on the approved percentages — not a projection, not earnings, not a promise.</p>
+        <div class="calc-controls">
+          <div class="field">
+            <label for="calcType">Revenue type</label>
+            <select id="calcType">
+              <option value="ads">Advertising revenue (US$)</option>
+              <option value="pro">Pro subscriptions (US$)</option>
+              <option value="transfer">Native transfer (NXST)</option>
+              <option value="fees">Network fees (NXST)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="calcAmount">Amount</label>
+            <input id="calcAmount" type="number" inputmode="decimal" min="0" step="any" value="100" />
+          </div>
+        </div>
+        <div class="calc-out" id="calcOut" aria-live="polite"></div>
+        <p class="fineprint" id="calcNote"></p>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>Mining — distribution, not consensus</h3>
+        <p>
+          A reserve of <strong style="color:var(--text)">100,000,000 NXST</strong> (10% of supply, no new
+          minting) is distributed by SHA-256 hashcash work. Era 0 pays
+          <strong style="color:var(--text)">50 NXST per accepted solution</strong> (49.5 to the miner after
+          the 1% Founder Reward Fee), halving every <strong style="color:var(--text)">1,000,000 solutions</strong>:
+          50 → 25 → 12.5 → … Consensus stays 100% proof of stake — miners do not propose blocks or vote.
+          Mining guarantees no profit: energy and hardware cost real money, and NXST is worth US$ 0 today.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ARCHITECTURE ================= -->
+  <section id="architecture">
+    <div class="wrap">
+      <h2>Architecture</h2>
+      <p class="sub">
+        A sovereign Cosmos chain designed to run on independent operators' machines instead of paid
+        big-tech cloud. “Designed” and “future” below mean exactly that — none of it serves a live
+        public network today.
+      </p>
+      <div class="arch">
+        <div class="card">
+          <span class="state design">Built · local testnet</span>
+          <h3>Cosmos SDK + CometBFT</h3>
+          <p>Proof-of-stake consensus with Byzantine fault tolerance. Blocks are final once committed; more than 2/3 of voting power must be online to produce them.</p>
+        </div>
+        <div class="card">
+          <span class="state design">Designed</span>
+          <h3>IBC interoperability</h3>
+          <p>Inter-Blockchain Communication support is part of the design, so NXST can connect to the wider Cosmos ecosystem once the network is live.</p>
+        </div>
+        <div class="card">
+          <span class="state design">Approved · not launched</span>
+          <h3>Chain-id <span class="mono">nexastream-1</span></h3>
+          <p>The production chain identifier is approved and reserved for genesis. Reserving an id is not launching a chain.</p>
+        </div>
+        <div class="card">
+          <span class="state future">Future design</span>
+          <h3>Native DEX</h3>
+          <p>An on-chain exchange is part of the roadmap design. It is not live, holds no liquidity, and lists nothing today.</p>
+        </div>
+        <div class="card">
+          <span class="state future">Future design</span>
+          <h3>Wrapped ERC-20 bridge</h3>
+          <p>A wrapped NXST on EVM networks is designed only as an external liquidity bridge — no contract is deployed, and the wrapped token would carry no transfer tax.</p>
+        </div>
+        <div class="card">
+          <span class="state notop">Not operational</span>
+          <h3>RPC &amp; explorer</h3>
+          <p>No public RPC endpoint and no block explorer exist. This page will list them only when they run against a live mainnet — never before.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VALIDATORS ================= -->
+  <section id="validators">
+    <div class="wrap">
+      <h2>Volunteer validators wanted</h2>
+      <p class="sub">
+        The mainnet cannot launch without independent operators — today there are
+        <strong style="color:var(--text)">0 of the minimum 3 volunteers</strong> (plus the founder;
+        6 volunteers is the target). Validators run on their own machines: an old PC, a mini-PC,
+        or a Raspberry Pi 4/5 with an SSD is enough to start. No paid cloud is required, and
+        independence is the point — different people, hardware, and locations.
+      </p>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Requirements</h3>
+          <ul class="ticks">
+            <li><strong>Linux machine, online 24/7</strong> — x86_64 or ARM64 (Ubuntu/Debian LTS recommended), NTP-synchronized clock.</li>
+            <li><strong>Modest hardware:</strong> 1–2 vCPU, 2 GB RAM minimum (4 GB+ comfortable), 50 GB free disk minimum on SSD.</li>
+            <li><strong>Reachable P2P port 26656</strong> on a stable connection; RPC/API ports never exposed publicly on a validator.</li>
+            <li><strong>Independent infrastructure</strong> — your own machine and connection, declared publicly (moniker, country, hardware).</li>
+            <li><strong>Real uptime commitment.</strong> If your machine cannot stay on 24/7, run a full node instead — it still helps the network.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>What a validator does — and risks</h3>
+          <ul class="ticks">
+            <li>Signs blocks and votes in consensus; keeps the node updated, monitored, and backed up.</li>
+            <li>Generates and guards their own keys. A lost mnemonic means lost funds — nobody can recover it.</li>
+            <li>Earns a share of the 70% network-fee pool plus commission (minimum 5%) — <strong>only when real transactions exist</strong>. At launch, that is near zero.</li>
+            <li><strong>Slashing is real:</strong> extended downtime costs 1% of stake; double-signing costs 5% and permanent tombstoning. Unbonding takes 21 days.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>A volunteer validator does</h3>
+          <ul class="ticks">
+            <li>Run the open-source node software on hardware they control.</li>
+            <li>Submit a genesis transaction (gentx) with their self-delegation before launch.</li>
+            <li>Appear on the public genesis cohort list before genesis — transparency is the anti-Sybil rule.</li>
+            <li>Vote in governance with their stake, like every other validator.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>A volunteer validator never does</h3>
+          <ul class="ticks no">
+            <li><strong>Never pays to become a validator.</strong> There is no fee, deposit purchase, or “activation” payment — anyone asking is running a scam.</li>
+            <li><strong>Never shares a seed phrase or private key</strong> — not with NexaStream, not with anyone. Nobody from the project will ever ask.</li>
+            <li>Never custodies other people's funds or promises returns to delegators.</li>
+            <li>Never runs two nodes with the same consensus key — that is double-signing.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grant">
+        <div class="amount">100,000 NXST genesis grant</div>
+        <p>
+          Each confirmed genesis volunteer (cohort of up to <strong>10</strong>) receives
+          <strong>100,000 NXST</strong> at genesis, drawn from the validator/staking rewards allocation —
+          total supply does not change. The volunteer self-delegates <strong>90,000 NXST</strong> in the
+          gentx and keeps <strong>10,000 NXST</strong> liquid for fees and operation. The founder
+          self-delegates the same <strong>90,000 NXST</strong>, so every genesis validator starts with
+          equal voting power and the chain keeps producing blocks even if the founder is offline.
+        </p>
+        <p>
+          Honest value of that grant today: <strong>US$ 0</strong>. NXST has no market, and it may never
+          have one. Volunteers join for adoption and mission, not guaranteed profit — electricity and
+          time are not reimbursed.
+        </p>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn primary" href="mailto:founder@nexastream.org?subject=NXST%20volunteer%20validator">Apply by email — founder@nexastream.org</a>
+        <a class="btn" href="https://nexastream.org/">nexastream.org</a>
+      </div>
+      <p class="fineprint">
+        Include your moniker, country, hardware, and experience. One grant per operator; the genesis
+        cohort list is published before genesis. Applying costs nothing and guarantees nothing.
+      </p>
+
+      <div class="scam" role="note">
+        <h3>Anti-scam rules</h3>
+        <p>
+          NexaStream will <strong>never</strong> ask for your seed phrase, private key, or password,
+          <strong>never</strong> charge a payment to become a validator, and <strong>never</strong> sell
+          NXST before a live mainnet exists. The only official contact for validators is
+          <strong>founder@nexastream.org</strong> and the only official website is
+          <strong>nexastream.org</strong>. Anything else is impersonation.
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="https://nexastream.org/">NexaStream — nexastream.org</a>
+      <a href="https://play.google.com/store/apps/details?id=com.rork.nexastream">NexaStream on Google Play</a>
+      <a href="https://github.com/nexastream-org/nexastream">GitHub — nexastream-org/nexastream</a>
+      <a href="mailto:founder@nexastream.org">founder@nexastream.org</a>
+    </div>
+    <p>
+      Status as of December 27, 2026: mainnet not live, genesis not launched, 0 of 9 launch gates
+      passed, 0 volunteer validators confirmed, NXST worth US$ 0 with no listing, liquidity, or
+      official sale. Nothing on this page is financial advice or a promise of price, yield, or launch date.
+    </p>
+    <p>This page will be updated when a gate actually passes — not before.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- genesis allocation explorer ---------- */
+  var allocations = [
+    { name: "Ecosystem / creators", pct: 25, amount: "250,000,000", color: "#5eead4",
+      detail: "Creator incentives and ecosystem growth, released under governance/multisig with public reports — not a free dump fund." },
+    { name: "Liquidity reserve", pct: 20, amount: "200,000,000", color: "#38bdf8",
+      detail: "Reserved for future DEX/CEX pools and market making, usable only against real counterparty capital (such as stablecoins or ETH) with locked LP. A reserve creates no money and no price by itself." },
+    { name: "Treasury", pct: 15, amount: "150,000,000", color: "#818cf8",
+      detail: "Operations and development under multisig, with periodic public reporting." },
+    { name: "Founder / team", pct: 15, amount: "150,000,000", color: "#a78bfa",
+      detail: "Vesting over 4 years with a 1-year cliff, then linear monthly release, in a verifiable vesting account. Nothing is liquid at genesis." },
+    { name: "Validator / staking rewards", pct: 10, amount: "100,000,000", color: "#f472b6",
+      detail: "Complements network fees to reward network security in the early years, on a public release schedule. The 100,000 NXST genesis validator grants are drawn from this allocation." },
+    { name: "Mining reserve", pct: 10, amount: "100,000,000", color: "#fbbf24",
+      detail: "Held in a module account with no human key and distributed only through hashcash mining: 50 NXST per solution in era 0, halving every 1,000,000 solutions. No new NXST is ever minted." },
+    { name: "Community / testnet", pct: 5, amount: "50,000,000", color: "#34d399",
+      detail: "Testnet incentives, bug bounties, and community programs under public criteria — never a disguised sale." }
+  ];
+
+  var bar = document.getElementById("allocBar");
+  var list = document.getElementById("allocList");
+  var detail = document.getElementById("allocDetail");
+  var barBtns = [], rowBtns = [];
+
+  function selectAlloc(i) {
+    var a = allocations[i];
+    barBtns.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+    rowBtns.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+    detail.innerHTML = "";
+    var h = document.createElement("h3");
+    h.textContent = a.name + " — " + a.pct + "% · " + a.amount + " NXST";
+    var p = document.createElement("p");
+    p.textContent = a.detail;
+    detail.appendChild(h);
+    detail.appendChild(p);
+  }
+
+  allocations.forEach(function (a, i) {
+    var seg = document.createElement("button");
+    seg.type = "button";
+    seg.style.width = a.pct + "%";
+    seg.style.background = a.color;
+    seg.setAttribute("aria-label", a.name + ", " + a.pct + " percent");
+    seg.setAttribute("aria-pressed", "false");
+    seg.addEventListener("click", function () { selectAlloc(i); });
+    bar.appendChild(seg);
+    barBtns.push(seg);
+
+    var row = document.createElement("button");
+    row.type = "button";
+    row.className = "alloc-row";
+    row.setAttribute("aria-pressed", "false");
+    var sw = document.createElement("span");
+    sw.className = "swatch"; sw.style.background = a.color;
+    var nm = document.createElement("span");
+    nm.className = "name"; nm.textContent = a.name;
+    var amt = document.createElement("span");
+    amt.className = "amt"; amt.textContent = a.amount + " NXST";
+    var pct = document.createElement("span");
+    pct.className = "pct"; pct.textContent = a.pct + "%";
+    row.appendChild(sw); row.appendChild(nm); row.appendChild(amt); row.appendChild(pct);
+    row.addEventListener("click", function () { selectAlloc(i); });
+    list.appendChild(row);
+    rowBtns.push(row);
+  });
+  selectAlloc(0);
+
+  /* ---------- split calculator ---------- */
+  var typeEl = document.getElementById("calcType");
+  var amountEl = document.getElementById("calcAmount");
+  var outEl = document.getElementById("calcOut");
+  var noteEl = document.getElementById("calcNote");
+
+  function fmt(n, unit) {
+    var s = n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return unit === "USD" ? "US$ " + s : s + " NXST";
+  }
+
+  function renderCalc() {
+    var amount = parseFloat(amountEl.value);
+    if (!isFinite(amount) || amount < 0) amount = 0;
+    var rows = [], note = "";
+    if (typeEl.value === "ads") {
+      rows = [
+        ["Creators · 50%", fmt(amount * 0.50, "USD")],
+        ["NexaStream · 49%", fmt(amount * 0.49, "USD")],
+        ["Viewer reward fund · 1%", fmt(amount * 0.01, "USD")]
+      ];
+      note = "Advertising revenue split 49/50/1, applied to net received and reconciled revenue from valid consumption.";
+    } else if (typeEl.value === "pro") {
+      rows = [
+        ["Creators · 50%", fmt(amount * 0.50, "USD")],
+        ["NexaStream · 50%", fmt(amount * 0.50, "USD")],
+        ["Pro subscribers at US$ 2.50", Math.floor(amount / 2.50).toLocaleString("en-US")]
+      ];
+      note = "Pro is US$ 2.50/month, shared 50/50. Subscriber count is simple division of the amount entered.";
+    } else if (typeEl.value === "transfer") {
+      rows = [
+        ["Recipient receives", fmt(amount, "NXST")],
+        ["Founder Protocol Fee · 1%", fmt(amount * 0.01, "NXST")],
+        ["Sender pays (before network fee)", fmt(amount * 1.01, "NXST")]
+      ];
+      note = "The 1% Founder Protocol Fee is paid on top by the sender; the recipient receives the full amount. Network fees are additional. NXST is worth US$ 0 today.";
+    } else {
+      rows = [
+        ["Validators & delegators · 70%", fmt(amount * 0.70, "NXST")],
+        ["Treasury / ecosystem · 20%", fmt(amount * 0.20, "NXST")],
+        ["Burned · 10%", fmt(amount * 0.10, "NXST")]
+      ];
+      note = "Network fee split 70/20/10. Staking rewards also carry the 1% Founder Reward Fee on the gross reward. No APY is promised.";
+    }
+    outEl.innerHTML = "";
+    rows.forEach(function (r) {
+      var cell = document.createElement("div");
+      cell.className = "cell";
+      var v = document.createElement("div"); v.className = "v"; v.textContent = r[1];
+      var l = document.createElement("div"); l.className = "l"; l.textContent = r[0];
+      cell.appendChild(v); cell.appendChild(l);
+      outEl.appendChild(cell);
+    });
+    noteEl.textContent = note;
+  }
+
+  typeEl.addEventListener("change", renderCalc);
+  amountEl.addEventListener("input", renderCalc);
+  renderCalc();
+})();
+</script>
+</body>
+</html>
