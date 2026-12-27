@@ -8663,6 +8663,770 @@ var NSD = (function(){
   window.renderWatch = renderWatch;
 })();
 
+/* ---------- Dubbing Studio expansion (free, on-device only) ----------
+   Multilingual caption tracks, subtitle styling, segment regeneration,
+   multiple own-voice profiles, local processing status and local usage
+   history. Everything runs in this browser on this device: no backend,
+   no paid service, no API key, no charge (declared cost US$ 0), and no
+   use of viewer devices beyond the viewer's own explicit playback.
+   Honest limits, also stated in the UI: caption recognition covers the
+   12 languages listed below where the browser provides it; translation
+   only where the browser provides its free on-device Translator;
+   language detection only where the browser provides LanguageDetector;
+   voice dub uses system voices (synthetic audio, labelled as such);
+   own-voice profiles store system-voice settings only on this device,
+   require explicit consent, and are revocable/deletable at any time.
+   Pocket TTS own-voice cloning (7 languages: English, French, German,
+   Portuguese, Italian, Spanish, Dutch) is an app v8 integration and is
+   NOT integrated on this website yet; nothing here claims otherwise. */
+var NSD2 = (function(){
+  'use strict';
+  var LANGS = [
+    ['en-US','English (US)'], ['pt-BR','Português (Brasil)'], ['es-ES','Español'],
+    ['fr-FR','Français'], ['de-DE','Deutsch'], ['it-IT','Italiano'],
+    ['ja-JP','日本語'], ['ko-KR','한국어'], ['zh-CN','中文'], ['hi-IN','हिन्दी'],
+    ['ar-SA','العربية'], ['ru-RU','Русский']
+  ];
+  var POCKET_LANGS = ['English','French','German','Portuguese','Italian','Spanish','Dutch'];
+  var COST_USD = 0;
+  function langName(code){
+    for (var i = 0; i < LANGS.length; i++) if (LANGS[i][0] === code) return LANGS[i][1];
+    return code || '';
+  }
+  function isLang(code){
+    for (var i = 0; i < LANGS.length; i++) if (LANGS[i][0] === code) return true;
+    return false;
+  }
+  function clone(o){ return JSON.parse(JSON.stringify(o == null ? null : o)); }
+  function normalizeTrackStore(raw){
+    var out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).forEach(function(vid){
+      var byLang = raw[vid];
+      if (!byLang || typeof byLang !== 'object') return;
+      Object.keys(byLang).forEach(function(lang){
+        var t = byLang[lang];
+        if (!isLang(lang) || !t || !Array.isArray(t.cues)) return;
+        var cues = (typeof NSD !== 'undefined') ? NSD.normalizeCues(t.cues) : t.cues;
+        if (!cues.length) return;
+        if (!out[vid]) out[vid] = {};
+        out[vid][lang] = {
+          lang: lang, cues: cues,
+          source: String(t.source || 'local'),
+          updatedAt: +t.updatedAt || 0
+        };
+      });
+    });
+    return out;
+  }
+  function upsertTrack(store, videoId, lang, cues, source, now){
+    var out = normalizeTrackStore(store);
+    var clean = (typeof NSD !== 'undefined') ? NSD.normalizeCues(cues) : (cues || []);
+    if (!videoId || !isLang(lang) || !clean.length) return { store: out, ok: false };
+    if (!out[videoId]) out[videoId] = {};
+    out[videoId][lang] = { lang: lang, cues: clean, source: String(source || 'local'), updatedAt: now || Date.now() };
+    return { store: out, ok: true };
+  }
+  function getTrack(store, videoId, lang){
+    var s = normalizeTrackStore(store);
+    return (s[videoId] && s[videoId][lang]) ? clone(s[videoId][lang]) : null;
+  }
+  function deleteTrack(store, videoId, lang){
+    var out = normalizeTrackStore(store);
+    if (out[videoId]){ delete out[videoId][lang]; if (!Object.keys(out[videoId]).length) delete out[videoId]; }
+    return out;
+  }
+  function listTracks(store, videoId){
+    var s = normalizeTrackStore(store);
+    if (!s[videoId]) return [];
+    return Object.keys(s[videoId]).sort().map(function(lang){
+      var t = s[videoId][lang];
+      return { lang: lang, name: langName(lang), cueCount: t.cues.length, source: t.source, updatedAt: t.updatedAt };
+    });
+  }
+  function audioOptions(store, videoId){
+    var opts = [{ value: 'original', label: 'Original audio' }];
+    listTracks(store, videoId).forEach(function(t){
+      opts.push({ value: t.lang, label: 'Dubbed audio — ' + t.name + ' (synthetic)' });
+    });
+    return opts;
+  }
+  var FONTS = ['system', 'sans', 'serif', 'mono'];
+  var DEFAULT_STYLE = { fontFamily: 'system', color: '#ffffff', background: '#000000', bgOpacity: 0.78 };
+  function mergeStyle(saved){
+    var out = {}, k;
+    for (k in DEFAULT_STYLE) out[k] = DEFAULT_STYLE[k];
+    if (saved && typeof saved === 'object'){
+      if (FONTS.indexOf(saved.fontFamily) >= 0) out.fontFamily = saved.fontFamily;
+      if (/^#[0-9a-fA-F]{6}$/.test(saved.color || '')) out.color = saved.color;
+      if (/^#[0-9a-fA-F]{6}$/.test(saved.background || '')) out.background = saved.background;
+      var o = +saved.bgOpacity;
+      if (isFinite(o)) out.bgOpacity = Math.min(1, Math.max(0, o));
+    }
+    return out;
+  }
+  function fontStack(name){
+    if (name === 'sans') return 'Arial, Helvetica, sans-serif';
+    if (name === 'serif') return 'Georgia, "Times New Roman", serif';
+    if (name === 'mono') return '"Courier New", monospace';
+    return 'inherit';
+  }
+  function hexToRgba(hex, opacity){
+    var m = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(hex || '');
+    if (!m) return 'rgba(0,0,0,' + opacity + ')';
+    return 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' +
+      parseInt(m[3], 16) + ',' + opacity + ')';
+  }
+  function replaceSegment(cues, index, text){
+    var clean = (typeof NSD !== 'undefined') ? NSD.normalizeCues(cues) : (cues || []).slice();
+    if (index < 0 || index >= clean.length) return { cues: clean, ok: false };
+    var t = String(text == null ? '' : text).replace(/<[^>]+>/g, '').trim();
+    if (!t) return { cues: clean, ok: false };
+    clean[index] = { start: clean[index].start, end: clean[index].end, text: t };
+    return { cues: (typeof NSD !== 'undefined') ? NSD.normalizeCues(clean) : clean, ok: true };
+  }
+  function validateProfile(p){
+    if (typeof NSD !== 'undefined') return NSD.validateVoiceProfile(p);
+    if (!p || p.ownVoice !== true) return { ok: false, reason: 'own-voice-only' };
+    if (p.consent !== true) return { ok: false, reason: 'consent-required' };
+    if (!String(p.name || '').trim()) return { ok: false, reason: 'name-required' };
+    return { ok: true };
+  }
+  function normalizeProfiles(raw){
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(function(p){ return validateProfile(p).ok; }).map(function(p){
+      return {
+        name: String(p.name).trim().slice(0, 60), ownVoice: true, consent: true,
+        voiceURI: String(p.voiceURI || ''), pitch: Math.min(2, Math.max(0.5, +p.pitch || 1)),
+        rate: Math.min(2, Math.max(0.5, +p.rate || 1)),
+        lang: isLang(p.lang) ? p.lang : 'en-US', createdAt: +p.createdAt || 0
+      };
+    });
+  }
+  function upsertProfile(list, profile){
+    var out = normalizeProfiles(list);
+    var v = validateProfile(profile);
+    if (!v.ok) return { profiles: out, ok: false, reason: v.reason };
+    var clean = normalizeProfiles([profile])[0];
+    var found = -1;
+    out.forEach(function(p, i){ if (p.name.toLowerCase() === clean.name.toLowerCase()) found = i; });
+    if (found >= 0) out[found] = clean; else out.push(clean);
+    return { profiles: out, ok: true };
+  }
+  function deleteProfile(list, name){
+    return normalizeProfiles(list).filter(function(p){
+      return p.name.toLowerCase() !== String(name || '').trim().toLowerCase();
+    });
+  }
+  function addUsage(list, entry, cap){
+    var out = Array.isArray(list) ? list.slice() : [];
+    if (!entry || !entry.action) return out;
+    out.push({
+      action: String(entry.action).slice(0, 80),
+      detail: String(entry.detail || '').slice(0, 160),
+      status: entry.status === 'failed' ? 'failed' : 'done',
+      costUSD: COST_USD,
+      ts: +entry.ts || Date.now()
+    });
+    var max = cap || 100;
+    if (out.length > max) out = out.slice(out.length - max);
+    return out;
+  }
+  function summarizeUsage(list){
+    var rows = Array.isArray(list) ? list : [];
+    var done = rows.filter(function(r){ return r.status !== 'failed'; }).length;
+    return { total: rows.length, done: done, failed: rows.length - done, costUSD: COST_USD };
+  }
+  function languageDetectorAvailable(env){
+    return !!(env && env.LanguageDetector && typeof env.LanguageDetector.create === 'function');
+  }
+  return {
+    LANGS: LANGS, POCKET_LANGS: POCKET_LANGS, COST_USD: COST_USD,
+    langName: langName, isLang: isLang,
+    normalizeTrackStore: normalizeTrackStore, upsertTrack: upsertTrack,
+    getTrack: getTrack, deleteTrack: deleteTrack, listTracks: listTracks,
+    audioOptions: audioOptions,
+    DEFAULT_STYLE: DEFAULT_STYLE, mergeStyle: mergeStyle,
+    fontStack: fontStack, hexToRgba: hexToRgba,
+    replaceSegment: replaceSegment,
+    validateProfile: validateProfile, normalizeProfiles: normalizeProfiles,
+    upsertProfile: upsertProfile, deleteProfile: deleteProfile,
+    addUsage: addUsage, summarizeUsage: summarizeUsage,
+    languageDetectorAvailable: languageDetectorAvailable
+  };
+})();
+
+(function(){
+  'use strict';
+  if (typeof document === 'undefined' || typeof NSD === 'undefined') return;
+  var TRACKS_KEY = 'nexastream_caption_tracks_v1';
+  var STYLE_KEY = 'nexastream_caption_style_v1';
+  var PROFILES_KEY = 'nexastream_voice_profiles_v1';
+  var USAGE_KEY = 'nexastream_dubbing_usage_v1';
+  var LEGACY_PROFILE_KEY = 'nexastream_voice_profile';
+  var PREFS_KEY = 'nexastream_captions_dub_prefs';
+  function esc2(s){
+    if (typeof esc === 'function') return esc(s);
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function readJSON(key, fallback){
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch(e){ return fallback; }
+  }
+  function writeJSON(key, value){ try { localStorage.setItem(key, JSON.stringify(value)); } catch(e){} }
+  function loadTracks(){ return NSD2.normalizeTrackStore(readJSON(TRACKS_KEY, {})); }
+  function saveTracks(store){ writeJSON(TRACKS_KEY, NSD2.normalizeTrackStore(store)); }
+  function loadStyle(){ return NSD2.mergeStyle(readJSON(STYLE_KEY, null)); }
+  function loadProfiles(){ return NSD2.normalizeProfiles(readJSON(PROFILES_KEY, [])); }
+  function saveProfiles(list){ writeJSON(PROFILES_KEY, NSD2.normalizeProfiles(list)); }
+  function loadUsage(){ var u = readJSON(USAGE_KEY, []); return Array.isArray(u) ? u : []; }
+  function record(action, detail, status){
+    writeJSON(USAGE_KEY, NSD2.addUsage(loadUsage(), { action: action, detail: detail, status: status }));
+  }
+  function langOptions(sel){
+    return NSD2.LANGS.map(function(l){
+      return '<option value="' + l[0] + '"' + (l[0] === sel ? ' selected' : '') + '>' + esc2(l[1]) + '</option>';
+    }).join('');
+  }
+  function usageHTML(){
+    var rows = loadUsage().slice(-12).reverse();
+    var sum = NSD2.summarizeUsage(loadUsage());
+    if (!rows.length) return '<p style="margin:0;color:var(--muted);font-size:13px">No local dubbing activity yet. Cost so far: US$ 0.</p>';
+    return '<p style="margin:0 0 6px;color:var(--muted);font-size:13px">' + sum.total +
+      ' local job(s), ' + sum.done + ' done, ' + sum.failed + ' failed. Total cost: US$ 0 (on-device).</p>' +
+      '<ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.7">' +
+      rows.map(function(r){
+        return '<li>' + esc2(r.action) + (r.detail ? ' — ' + esc2(r.detail) : '') +
+          ' · ' + esc2(r.status) + ' · US$ 0 · ' + esc2(new Date(r.ts).toLocaleString()) + '</li>';
+      }).join('') + '</ul>';
+  }
+  function speakText(text, lang, voiceURI, pitch, rate){
+    if (!('speechSynthesis' in window)) return false;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text || '').replace(/\n/g, ' '));
+      u.lang = lang || 'en-US'; u.pitch = pitch || 1; u.rate = rate || 1;
+      var voices = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < voices.length; i++)
+        if (voices[i].voiceURI === voiceURI){ u.voice = voices[i]; break; }
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch(e){ return false; }
+  }
+  function download(name, text, type){
+    try {
+      var url = URL.createObjectURL(new Blob([text], { type: type }));
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 4000);
+      return true;
+    } catch(e){ return false; }
+  }
+
+  /* ---------- player expansion ---------- */
+  if (typeof renderWatch === 'function'){
+    var _nsd2PrevWatch = renderWatch;
+    renderWatch = function(id){
+      _nsd2PrevWatch(id);
+      var panel = document.getElementById('nsdPanel');
+      var overlay = document.getElementById('nsdOverlay');
+      var player = document.getElementById('watchPlayer');
+      if (!panel || !overlay || !player || document.getElementById('nsdStudio')) return;
+      var videoId = String(id || '');
+      var grid = panel.querySelector('div');
+      if (!grid) return;
+      var style = loadStyle();
+      var section = document.createElement('fieldset');
+      section.id = 'nsdStudio';
+      section.style.cssText = 'border:1px solid var(--line);border-radius:12px;padding:12px';
+      section.innerHTML =
+        '<legend style="font-weight:800;padding:0 6px">Dubbing Studio</legend>' +
+        '<div style="display:grid;gap:12px">' +
+        '<p style="margin:0;color:var(--muted);font-size:13.5px;line-height:1.6">' +
+        'Multilingual caption tracks, subtitle styling and segment dubbing run free on this device. ' +
+        'Declared cost: <b>US$ 0</b>. Caption recognition covers 12 languages where this browser provides it; ' +
+        'translation and language detection only where this browser provides them free on-device. ' +
+        'Dubbed audio is synthetic and labelled as such; original audio is always available. ' +
+        'Own-voice cloning with Pocket TTS (7 languages: ' + NSD2.POCKET_LANGS.join(', ') +
+        ') is an app v8 integration and is not integrated on this website yet.</p>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<label>Audio language <select id="nsd2AudioLang"></select></label>' +
+        '<label>Subtitle language <select id="nsd2SubLang"></select></label>' +
+        '<span id="nsd2Synthetic" style="display:none;font-weight:700">Synthetic dubbed audio</span></div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<label>Track language <select id="nsd2TrackLang">' + langOptions('en-US') + '</select></label>' +
+        '<button class="btn small" type="button" id="nsd2SaveTrack">Save captions as track</button>' +
+        '<button class="btn small ghost" type="button" id="nsd2LoadTrack">Load track</button>' +
+        '<button class="btn small ghost" type="button" id="nsd2DeleteTrack">Delete track</button>' +
+        '<button class="btn small ghost" type="button" id="nsd2ExportTrack">Export track SRT</button>' +
+        '<span id="nsd2TrackList" style="color:var(--muted);font-size:13px"></span></div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<span style="font-weight:700">Subtitle Editor style</span>' +
+        '<label>Font <select id="nsd2Font"><option value="system">System</option>' +
+        '<option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select></label>' +
+        '<label>Text color <input type="color" id="nsd2Color"></label>' +
+        '<label>Background <input type="color" id="nsd2Bg"></label>' +
+        '<label>Background opacity <input type="range" id="nsd2BgOpacity" min="0" max="1" step="0.05" style="vertical-align:middle"></label>' +
+        '<button class="btn small ghost" type="button" id="nsd2PreviewStyle">Preview style</button></div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<button class="btn small ghost" type="button" id="nsd2Detect">Detect caption language</button>' +
+        '<span id="nsd2DetectStatus" style="color:var(--muted);font-size:13px"></span></div>' +
+        '<div style="display:grid;gap:8px">' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<label>Segment <select id="nsd2Segment" style="max-width:320px"></select></label>' +
+        '<button class="btn small ghost" type="button" id="nsd2RefreshSegments">Refresh segments</button></div>' +
+        '<label style="display:grid;gap:6px">Segment text (preview before applying)' +
+        '<textarea id="nsd2SegmentText" rows="2" style="width:100%;box-sizing:border-box"></textarea></label>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+        '<button class="btn small ghost" type="button" id="nsd2PreviewSegment">Preview segment dub</button>' +
+        '<button class="btn small" type="button" id="nsd2RegenSegment">Regenerate segment</button></div></div>' +
+        '<div><b>Processing status &amp; usage history (this device)</b>' +
+        '<div id="nsd2Usage" style="margin-top:6px"></div></div>' +
+        '<span id="nsd2Status" style="color:var(--muted);font-size:13px"></span>' +
+        '</div>';
+      grid.appendChild(section);
+      function q(sel){ return section.querySelector(sel); }
+      function p(sel){ return panel.querySelector(sel); }
+      function status(msg){ q('#nsd2Status').textContent = msg || ''; }
+      function refreshUsage(){ q('#nsd2Usage').innerHTML = usageHTML(); }
+      function editorCues(){ return NSD.parseCaptions(p('#nsdEdit').value).cues; }
+      function applyCues(cues){
+        p('#nsdEdit').value = NSD.toSRT(cues);
+        p('#nsdApplyEdit').click();
+      }
+      function refreshSelectors(){
+        var store = loadTracks();
+        var tracks = NSD2.listTracks(store, videoId);
+        var audio = q('#nsd2AudioLang');
+        var prevAudio = audio.value || 'original';
+        audio.innerHTML = NSD2.audioOptions(store, videoId).map(function(o){
+          return '<option value="' + esc2(o.value) + '">' + esc2(o.label) + '</option>';
+        }).join('');
+        audio.value = NSD2.isLang(prevAudio) && NSD2.getTrack(store, videoId, prevAudio) ? prevAudio : 'original';
+        var sub = q('#nsd2SubLang');
+        var prevSub = sub.value || 'current';
+        sub.innerHTML = '<option value="off">Subtitles off</option>' +
+          '<option value="current">Current captions</option>' +
+          tracks.map(function(t){
+            return '<option value="' + esc2(t.lang) + '">' + esc2(t.name) + ' (' + t.cueCount + ')</option>';
+          }).join('');
+        sub.value = (prevSub === 'off' || prevSub === 'current' || NSD2.getTrack(store, videoId, prevSub)) ? prevSub : 'current';
+        q('#nsd2TrackList').textContent = tracks.length
+          ? 'Saved tracks on this device: ' + tracks.map(function(t){ return t.name + ' (' + t.cueCount + ')'; }).join(', ')
+          : 'No saved caption tracks for this video on this device yet.';
+        refreshSegments();
+        refreshSynthetic();
+      }
+      function refreshSynthetic(){
+        var dub = p('#nsdDubOn');
+        q('#nsd2Synthetic').style.display = (dub && dub.checked) ? 'inline' : 'none';
+      }
+      function refreshSegments(){
+        var cues = editorCues();
+        var sel = q('#nsd2Segment');
+        var prev = sel.value;
+        sel.innerHTML = cues.length ? cues.map(function(c, i){
+          return '<option value="' + i + '">' + (i + 1) + ' · ' + NSD.fmtTime(c.start, '.') +
+            ' · ' + esc2(c.text.replace(/\n/g, ' ').slice(0, 60)) + '</option>';
+        }).join('') : '<option value="">No caption segments yet</option>';
+        if (prev !== '' && cues[+prev]) sel.value = prev;
+        syncSegmentText();
+      }
+      function syncSegmentText(){
+        var cues = editorCues();
+        var i = +q('#nsd2Segment').value;
+        q('#nsd2SegmentText').value = cues[i] ? cues[i].text : '';
+      }
+      function applyStyle(preview){
+        overlay.style.fontFamily = NSD2.fontStack(style.fontFamily);
+        overlay.style.color = style.color;
+        overlay.style.background = NSD2.hexToRgba(style.background, style.bgOpacity);
+        if (preview){
+          overlay.textContent = 'Subtitle style preview';
+          overlay.style.display = 'block';
+          setTimeout(function(){ if (document.contains(overlay)) overlay.style.display = 'none'; }, 2500);
+        }
+      }
+      q('#nsd2Font').value = style.fontFamily;
+      q('#nsd2Color').value = style.color;
+      q('#nsd2Bg').value = style.background;
+      q('#nsd2BgOpacity').value = style.bgOpacity;
+      applyStyle(false);
+      refreshSelectors();
+      refreshUsage();
+
+      q('#nsd2AudioLang').onchange = function(){
+        var dub = p('#nsdDubOn');
+        if (this.value === 'original'){
+          if (dub.checked){ dub.checked = false; dub.dispatchEvent(new Event('change')); }
+          status('Original audio selected.');
+          record('audio-language', 'original');
+        } else {
+          var track = NSD2.getTrack(loadTracks(), videoId, this.value);
+          if (track) applyCues(track.cues);
+          p('#nsdDubLang').value = this.value;
+          p('#nsdDubLang').dispatchEvent(new Event('change'));
+          if (!dub.checked){ dub.checked = true; dub.dispatchEvent(new Event('change')); }
+          status('Synthetic dubbed audio selected: ' + NSD2.langName(this.value) + '.');
+          record('audio-language', this.value);
+        }
+        refreshSynthetic(); refreshUsage();
+      };
+      q('#nsd2SubLang').onchange = function(){
+        var cap = p('#nsdCapOn');
+        if (this.value === 'off'){
+          if (cap.checked){ cap.checked = false; cap.dispatchEvent(new Event('change')); }
+          status('Subtitles off.');
+        } else {
+          if (this.value !== 'current'){
+            var track = NSD2.getTrack(loadTracks(), videoId, this.value);
+            if (track) applyCues(track.cues);
+          }
+          if (!cap.checked){ cap.checked = true; cap.dispatchEvent(new Event('change')); }
+          status('Subtitles on: ' + (this.value === 'current' ? 'current captions' : NSD2.langName(this.value)) + '.');
+        }
+        record('subtitle-language', this.value);
+        refreshSegments(); refreshUsage();
+      };
+      p('#nsdDubOn').addEventListener('change', refreshSynthetic);
+      q('#nsd2SaveTrack').onclick = function(){
+        var lang = q('#nsd2TrackLang').value;
+        var res = NSD2.upsertTrack(loadTracks(), videoId, lang, editorCues(), 'editor');
+        if (!res.ok){
+          status('Add captions first, then save them as a track.');
+          record('save-track', lang, 'failed');
+        } else {
+          saveTracks(res.store);
+          status('Saved ' + NSD2.langName(lang) + ' caption track on this device. Cost: US$ 0.');
+          record('save-track', lang);
+        }
+        refreshSelectors(); refreshUsage();
+      };
+      q('#nsd2LoadTrack').onclick = function(){
+        var lang = q('#nsd2TrackLang').value;
+        var track = NSD2.getTrack(loadTracks(), videoId, lang);
+        if (!track){ status('No saved ' + NSD2.langName(lang) + ' track for this video on this device.'); return; }
+        applyCues(track.cues);
+        status('Loaded ' + NSD2.langName(lang) + ' track (' + track.cues.length + ' captions).');
+        record('load-track', lang);
+        refreshSegments(); refreshUsage();
+      };
+      q('#nsd2DeleteTrack').onclick = function(){
+        var lang = q('#nsd2TrackLang').value;
+        saveTracks(NSD2.deleteTrack(loadTracks(), videoId, lang));
+        status('Deleted saved ' + NSD2.langName(lang) + ' track from this device.');
+        record('delete-track', lang);
+        refreshSelectors(); refreshUsage();
+      };
+      q('#nsd2ExportTrack').onclick = function(){
+        var lang = q('#nsd2TrackLang').value;
+        var track = NSD2.getTrack(loadTracks(), videoId, lang);
+        if (!track){ status('No saved track to export for that language.'); return; }
+        if (download('nexastream-captions-' + lang + '.srt', NSD.toSRT(track.cues), 'text/plain'))
+          status('Exported ' + NSD2.langName(lang) + ' track as SRT.');
+        record('export-track', lang);
+        refreshUsage();
+      };
+      function styleChanged(){
+        style = NSD2.mergeStyle({
+          fontFamily: q('#nsd2Font').value, color: q('#nsd2Color').value,
+          background: q('#nsd2Bg').value, bgOpacity: +q('#nsd2BgOpacity').value
+        });
+        writeJSON(STYLE_KEY, style);
+        applyStyle(false);
+      }
+      q('#nsd2Font').onchange = styleChanged;
+      q('#nsd2Color').oninput = styleChanged;
+      q('#nsd2Bg').oninput = styleChanged;
+      q('#nsd2BgOpacity').oninput = styleChanged;
+      q('#nsd2PreviewStyle').onclick = function(){ styleChanged(); applyStyle(true); status('Subtitle style preview shown on the player.'); };
+      q('#nsd2Detect').onclick = function(){
+        var cues = editorCues();
+        var sample = cues.map(function(c){ return c.text; }).join(' ').slice(0, 1000).trim();
+        var out = q('#nsd2DetectStatus');
+        if (!sample){ out.textContent = 'Add captions first, then detect their language.'; return; }
+        if (!NSD2.languageDetectorAvailable(window)){
+          out.textContent = 'Free language detection is not available in this browser, so no language was guessed.';
+          record('detect-language', 'unavailable', 'failed'); refreshUsage();
+          return;
+        }
+        out.textContent = 'Detecting caption language on this device…';
+        window.LanguageDetector.create().then(function(det){
+          return det.detect(sample);
+        }).then(function(results){
+          var top = results && results[0];
+          if (!top){ out.textContent = 'Language detection returned no result.'; return; }
+          out.textContent = 'Detected caption language: ' + top.detectedLanguage +
+            ' (confidence ' + Math.round((top.confidence || 0) * 100) + '%).';
+          record('detect-language', top.detectedLanguage); refreshUsage();
+        }).catch(function(){
+          out.textContent = 'Free language detection failed in this browser. Nothing was guessed.';
+          record('detect-language', 'failed', 'failed'); refreshUsage();
+        });
+      };
+      q('#nsd2RefreshSegments').onclick = refreshSegments;
+      q('#nsd2Segment').onchange = syncSegmentText;
+      q('#nsd2PreviewSegment').onclick = function(){
+        var text = q('#nsd2SegmentText').value.trim();
+        if (!text){ status('Write segment text first, then preview it.'); return; }
+        var ok = speakText(text, p('#nsdDubLang').value, p('#nsdVoice').value,
+          +p('#nsdPitch').value, +p('#nsdRate').value);
+        status(ok ? 'Previewing segment dub (synthetic audio). Nothing applied yet.'
+                  : 'Voice preview is not supported in this browser.');
+        record('preview-segment', ok ? 'spoken' : 'unsupported', ok ? 'done' : 'failed');
+        refreshUsage();
+      };
+      q('#nsd2RegenSegment').onclick = function(){
+        var i = +q('#nsd2Segment').value;
+        var res = NSD2.replaceSegment(editorCues(), i, q('#nsd2SegmentText').value);
+        if (!res.ok){ status('Choose a segment and write its new text first.'); return; }
+        applyCues(res.cues);
+        var lang = q('#nsd2TrackLang').value;
+        var saved = NSD2.upsertTrack(loadTracks(), videoId, lang, res.cues, 'segment-regeneration');
+        if (saved.ok) saveTracks(saved.store);
+        speakText(res.cues[i].text, p('#nsdDubLang').value, p('#nsdVoice').value,
+          +p('#nsdPitch').value, +p('#nsdRate').value);
+        status('Segment ' + (i + 1) + ' regenerated and saved in the ' + NSD2.langName(lang) +
+          ' track on this device. Cost: US$ 0.');
+        record('regenerate-segment', lang + ' #' + (i + 1));
+        refreshSelectors(); refreshUsage();
+      };
+    };
+    window.renderWatch = renderWatch;
+  }
+
+  /* ---------- Creator Studio expansion ---------- */
+  if (typeof renderStudio === 'function'){
+    var _nsd2PrevStudio = renderStudio;
+    renderStudio = function(){
+      _nsd2PrevStudio();
+      var host = document.getElementById('studioContent');
+      if (!host || document.getElementById('nsd2StudioPanel')) return;
+      if (!host.querySelector('.stat-grid')) return; /* logged-out view */
+      var panel = document.createElement('div');
+      panel.className = 'panel';
+      panel.id = 'nsd2StudioPanel';
+      panel.style.marginTop = '22px';
+      panel.innerHTML =
+        '<h2>Dubbing Studio</h2>' +
+        '<p style="color:var(--muted);font-size:14px;line-height:1.65">Free multilingual captions and dubbing, ' +
+        'processed on this device only. Declared cost: <b>US$ 0</b> — no backend, no paid service, no charge. ' +
+        'Caption recognition covers 12 languages where this browser provides it; translation and language ' +
+        'detection only where this browser provides them free on-device. Dubbed audio is synthetic and labelled. ' +
+        'Own-voice cloning with Pocket TTS (7 languages: ' + NSD2.POCKET_LANGS.join(', ') +
+        ') is an app v8 integration and is not integrated on this website yet. ' +
+        'Not available without a server, and not claimed here: background job queues, background-music ' +
+        'separation, multi-speaker identification, and automatic transcription of uploads.</p>' +
+        '<div style="display:grid;gap:18px">' +
+        '<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px">' +
+        '<legend style="font-weight:800;padding:0 6px">Voice Profiles</legend>' +
+        '<p style="margin:0 0 10px;color:var(--muted);font-size:13.5px;line-height:1.6">' +
+        'Profiles store system-voice settings only, on this device. Create one only for your own voice, ' +
+        'with your explicit consent. Revoke or delete a profile at any time; revoking removes it here and ' +
+        'clears the matching saved profile used by the player. Never imitate another person.</p>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<input type="text" id="nsd2ProfileName" placeholder="Profile name" maxlength="60">' +
+        '<label>Language <select id="nsd2ProfileLang">' + langOptions('en-US') + '</select></label>' +
+        '<label>Voice <select id="nsd2ProfileVoice" style="max-width:220px"></select></label>' +
+        '<label>Pitch <input type="range" id="nsd2ProfilePitch" min="0.5" max="2" step="0.1" value="1"></label>' +
+        '<label>Speed <input type="range" id="nsd2ProfileRate" min="0.5" max="2" step="0.1" value="1"></label>' +
+        '<label><input type="checkbox" id="nsd2ProfileConsent"> This is my own voice and I consent to saving this profile on this device</label>' +
+        '<button class="btn small" type="button" id="nsd2ProfileSave">Save voice profile</button>' +
+        '<button class="btn small ghost" type="button" id="nsd2ProfilePreview">Preview voice</button>' +
+        '<span id="nsd2ProfileStatus" style="color:var(--muted);font-size:13px"></span></div>' +
+        '<div id="nsd2ProfileList" style="margin-top:10px"></div></fieldset>' +
+        '<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px">' +
+        '<legend style="font-weight:800;padding:0 6px">Subtitle Editor &amp; Translation</legend>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<label>Video ID <input type="text" id="nsd2VideoId" placeholder="Video ID" style="max-width:220px"></label>' +
+        '<label>Track language <select id="nsd2StudioLang">' + langOptions('en-US') + '</select></label>' +
+        '<button class="btn small ghost" type="button" id="nsd2StudioLoad">Load track</button>' +
+        '<button class="btn small" type="button" id="nsd2StudioSave">Save track</button>' +
+        '<button class="btn small ghost" type="button" id="nsd2StudioExport">Export SRT</button>' +
+        '<label>Translate to <select id="nsd2StudioTarget">' + langOptions('pt-BR') + '</select></label>' +
+        '<button class="btn small ghost" type="button" id="nsd2StudioTranslate">Translate track</button>' +
+        '<span id="nsd2StudioStatus" style="color:var(--muted);font-size:13px"></span></div>' +
+        '<label style="display:grid;gap:6px;margin-top:10px">Captions (SRT format)' +
+        '<textarea id="nsd2StudioEdit" rows="7" style="width:100%;box-sizing:border-box"></textarea></label>' +
+        '<div id="nsd2StudioTracks" style="margin-top:8px;color:var(--muted);font-size:13px"></div></fieldset>' +
+        '<div><b>Processing status &amp; usage history (this device)</b>' +
+        '<div id="nsd2StudioUsage" style="margin-top:6px"></div></div>' +
+        '</div>';
+      host.appendChild(panel);
+      function q(sel){ return panel.querySelector(sel); }
+      function pStatus(msg){ q('#nsd2ProfileStatus').textContent = msg || ''; }
+      function sStatus(msg){ q('#nsd2StudioStatus').textContent = msg || ''; }
+      function refreshUsage(){ q('#nsd2StudioUsage').innerHTML = usageHTML(); }
+      function populateProfileVoices(){
+        var sel = q('#nsd2ProfileVoice');
+        var lang = q('#nsd2ProfileLang').value;
+        var voices = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices() || []) : [];
+        var prefix = lang.slice(0, 2).toLowerCase();
+        var matching = voices.filter(function(v){ return (v.lang || '').toLowerCase().indexOf(prefix) === 0; });
+        var list = matching.length ? matching : voices;
+        sel.innerHTML = list.map(function(v){
+          return '<option value="' + esc2(v.voiceURI) + '">' + esc2(v.name) + ' (' + esc2(v.lang) + ')</option>';
+        }).join('') || '<option value="">Default system voice</option>';
+      }
+      function refreshProfiles(){
+        var profiles = loadProfiles();
+        q('#nsd2ProfileList').innerHTML = profiles.length
+          ? profiles.map(function(pr){
+              return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0">' +
+                '<b>' + esc2(pr.name) + '</b><span style="color:var(--muted);font-size:13px">' +
+                esc2(NSD2.langName(pr.lang)) + ' · system voice settings only</span>' +
+                '<button class="btn small ghost" type="button" data-nsd2-use="' + esc2(pr.name) + '">Use profile</button>' +
+                '<button class="btn small ghost" type="button" data-nsd2-revoke="' + esc2(pr.name) + '">Revoke &amp; delete</button></div>';
+            }).join('')
+          : '<p style="margin:0;color:var(--muted);font-size:13px">No voice profiles saved on this device.</p>';
+        panel.querySelectorAll('[data-nsd2-use]').forEach(function(btn){
+          btn.onclick = function(){
+            var name = btn.getAttribute('data-nsd2-use');
+            var pr = loadProfiles().filter(function(x){ return x.name === name; })[0];
+            if (!pr) return;
+            writeJSON(LEGACY_PROFILE_KEY, pr);
+            var prefs = readJSON(PREFS_KEY, {}) || {};
+            prefs.dubLang = pr.lang; prefs.voiceURI = pr.voiceURI;
+            prefs.pitch = pr.pitch; prefs.rate = pr.rate;
+            writeJSON(PREFS_KEY, prefs);
+            pStatus('Using profile: ' + pr.name + ' (synthetic dubbed audio).');
+            record('use-profile', pr.name); refreshUsage();
+          };
+        });
+        panel.querySelectorAll('[data-nsd2-revoke]').forEach(function(btn){
+          btn.onclick = function(){
+            var name = btn.getAttribute('data-nsd2-revoke');
+            saveProfiles(NSD2.deleteProfile(loadProfiles(), name));
+            var legacy = readJSON(LEGACY_PROFILE_KEY, null);
+            if (legacy && legacy.name === name){
+              try { localStorage.removeItem(LEGACY_PROFILE_KEY); } catch(e){}
+            }
+            pStatus('Profile revoked and deleted from this device: ' + name + '.');
+            record('revoke-profile', name);
+            refreshProfiles(); refreshUsage();
+          };
+        });
+      }
+      function refreshStudioTracks(){
+        var store = loadTracks();
+        var vids = Object.keys(store);
+        q('#nsd2StudioTracks').textContent = vids.length
+          ? 'Saved tracks on this device: ' + vids.map(function(vid){
+              return vid + ' [' + NSD2.listTracks(store, vid).map(function(t){
+                return t.name + ' (' + t.cueCount + ')';
+              }).join(', ') + ']';
+            }).join(' · ')
+          : 'No saved caption tracks on this device yet. Save one from a video page or above.';
+        if (!q('#nsd2VideoId').value && vids.length) q('#nsd2VideoId').value = vids[0];
+      }
+      populateProfileVoices();
+      if ('speechSynthesis' in window && window.speechSynthesis.addEventListener)
+        window.speechSynthesis.addEventListener('voiceschanged', populateProfileVoices);
+      refreshProfiles(); refreshStudioTracks(); refreshUsage();
+
+      q('#nsd2ProfileLang').onchange = populateProfileVoices;
+      q('#nsd2ProfileSave').onclick = function(){
+        var profile = {
+          name: q('#nsd2ProfileName').value.trim(),
+          ownVoice: q('#nsd2ProfileConsent').checked,
+          consent: q('#nsd2ProfileConsent').checked,
+          voiceURI: q('#nsd2ProfileVoice').value,
+          pitch: +q('#nsd2ProfilePitch').value, rate: +q('#nsd2ProfileRate').value,
+          lang: q('#nsd2ProfileLang').value, createdAt: Date.now()
+        };
+        var res = NSD2.upsertProfile(loadProfiles(), profile);
+        if (!res.ok){
+          pStatus(res.reason === 'name-required' ? 'Give your profile a name first.'
+            : 'Tick the consent box first — profiles are only for your own voice, with your consent.');
+          record('save-profile', profile.name || 'unnamed', 'failed');
+        } else {
+          saveProfiles(res.profiles);
+          pStatus('Saved profile: ' + profile.name + ' (system voice settings only, this device).');
+          record('save-profile', profile.name);
+        }
+        refreshProfiles(); refreshUsage();
+      };
+      q('#nsd2ProfilePreview').onclick = function(){
+        var ok = speakText('Preview of your saved voice settings for dubbed audio.',
+          q('#nsd2ProfileLang').value, q('#nsd2ProfileVoice').value,
+          +q('#nsd2ProfilePitch').value, +q('#nsd2ProfileRate').value);
+        pStatus(ok ? 'Previewing voice settings (synthetic audio).'
+                   : 'Voice preview is not supported in this browser.');
+      };
+      q('#nsd2StudioLoad').onclick = function(){
+        var vid = q('#nsd2VideoId').value.trim(), lang = q('#nsd2StudioLang').value;
+        var track = NSD2.getTrack(loadTracks(), vid, lang);
+        if (!track){ sStatus('No saved ' + NSD2.langName(lang) + ' track for that video on this device.'); return; }
+        q('#nsd2StudioEdit').value = NSD.toSRT(track.cues);
+        sStatus('Loaded ' + track.cues.length + ' caption(s). Preview edits here before saving.');
+      };
+      q('#nsd2StudioSave').onclick = function(){
+        var vid = q('#nsd2VideoId').value.trim(), lang = q('#nsd2StudioLang').value;
+        var cues = NSD.parseCaptions(q('#nsd2StudioEdit').value).cues;
+        var res = NSD2.upsertTrack(loadTracks(), vid, lang, cues, 'studio-editor');
+        if (!res.ok){
+          sStatus('Enter a video ID and valid SRT captions first.');
+          record('studio-save-track', lang, 'failed');
+        } else {
+          saveTracks(res.store);
+          sStatus('Saved ' + NSD2.langName(lang) + ' track for ' + vid + ' on this device. Cost: US$ 0.');
+          record('studio-save-track', vid + ' ' + lang);
+        }
+        refreshStudioTracks(); refreshUsage();
+      };
+      q('#nsd2StudioExport').onclick = function(){
+        var cues = NSD.parseCaptions(q('#nsd2StudioEdit').value).cues;
+        if (!cues.length){ sStatus('No captions in the editor to export.'); return; }
+        if (download('nexastream-captions-' + q('#nsd2StudioLang').value + '.srt', NSD.toSRT(cues), 'text/plain'))
+          sStatus('Exported captions as SRT.');
+      };
+      q('#nsd2StudioTranslate').onclick = function(){
+        var vid = q('#nsd2VideoId').value.trim();
+        var source = q('#nsd2StudioLang').value, target = q('#nsd2StudioTarget').value;
+        var cues = NSD.parseCaptions(q('#nsd2StudioEdit').value).cues;
+        if (!cues.length){ sStatus('Load or write captions first, then translate them.'); return; }
+        if (source.slice(0, 2) === target.slice(0, 2)){ sStatus('Captions are already in that language.'); return; }
+        if (!NSD.translationAvailable(window)){
+          sStatus('Free caption translation is not available in this browser, so nothing was translated.');
+          record('studio-translate', source + '>' + target, 'failed'); refreshUsage();
+          return;
+        }
+        sStatus('Translating captions on this device…');
+        window.Translator.create({ sourceLanguage: source.slice(0, 2), targetLanguage: target.slice(0, 2) })
+          .then(function(tr){
+            var chain = Promise.resolve([]);
+            cues.forEach(function(c){
+              chain = chain.then(function(acc){
+                return tr.translate(c.text).then(function(t){
+                  acc.push({ start: c.start, end: c.end, text: t }); return acc;
+                });
+              });
+            });
+            return chain;
+          })
+          .then(function(next){
+            q('#nsd2StudioEdit').value = NSD.toSRT(next);
+            q('#nsd2StudioLang').value = target;
+            var res = NSD2.upsertTrack(loadTracks(), vid, target, next, 'translation');
+            if (res.ok) saveTracks(res.store);
+            sStatus('Captions translated to ' + NSD2.langName(target) +
+              ' on this device and saved as a track. Quality is not guaranteed — preview before publishing.');
+            record('studio-translate', source + '>' + target);
+            refreshStudioTracks(); refreshUsage();
+          })
+          .catch(function(){
+            sStatus('Free caption translation failed or is unavailable for this language pair in this browser. Nothing was changed.');
+            record('studio-translate', source + '>' + target, 'failed'); refreshUsage();
+          });
+      };
+    };
+    window.renderStudio = renderStudio;
+  }
+})();
+
 </script>
 <script data-goatcounter="https://nexastream.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
