@@ -8076,6 +8076,593 @@ if (typeof module !== 'undefined' && module.exports) module.exports = WTM;
   }
 })();
 
+/* ---------- Captions & dubbing (free, browser/device APIs only) ----------
+   Auto captions use the browser speech-recognition API where available,
+   voice dub uses the device speech-synthesis voices, and caption files are
+   plain SRT/WebVTT. No paid service, no API key, no extra server.
+   Honest limits, also stated in the panel: recognition support, languages
+   and accuracy depend on the browser/device and are never guaranteed;
+   in Chrome recognition audio may be sent to the browser vendor service;
+   standard browser recognition listens through the microphone and cannot
+   read a video file's audio track directly, so auto captions work best
+   when the sound plays aloud near the microphone or a creator narrates.
+   Real voice cloning is not available free in the browser: the optional
+   voice profile only stores a chosen system voice, pitch, rate and
+   language for the user's OWN voice with explicit consent, is deletable
+   at any time, and is never presented as a clone of anyone. */
+var NSD = (function(){
+  'use strict';
+  function parseTimecode(s){
+    if (typeof s !== 'string') return null;
+    var m = s.trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$/);
+    if (!m) return null;
+    var h = m[1] ? parseInt(m[1], 10) : 0;
+    var ms = parseInt((m[4] + '00').slice(0, 3), 10);
+    return h * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10) + ms / 1000;
+  }
+  function fmtTime(sec, sep){
+    if (!(sec >= 0) || !isFinite(sec)) sec = 0;
+    var ms = Math.round((sec - Math.floor(sec)) * 1000);
+    var total = Math.floor(sec);
+    if (ms === 1000){ ms = 0; total += 1; }
+    var h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    function p(n, w){ n = String(n); while (n.length < w) n = '0' + n; return n; }
+    return p(h, 2) + ':' + p(m, 2) + ':' + p(s, 2) + sep + p(ms, 3);
+  }
+  function cleanText(t){
+    return String(t == null ? '' : t).replace(/<[^>]+>/g, '').replace(/\r/g, '').trim();
+  }
+  function normalizeCues(cues){
+    var out = [];
+    (cues || []).forEach(function(c){
+      if (!c) return;
+      var start = +c.start, end = +c.end, text = cleanText(c.text);
+      if (!isFinite(start) || start < 0 || !text) return;
+      if (!isFinite(end) || end <= start) end = start + 2;
+      out.push({ start: start, end: end, text: text });
+    });
+    out.sort(function(a, b){ return a.start - b.start; });
+    return out;
+  }
+  function parseCaptions(text){
+    var raw = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+    var isVtt = /^\s*WEBVTT/.test(raw);
+    var blocks = raw.split(/\r?\n\r?\n+/);
+    var cues = [];
+    blocks.forEach(function(block){
+      var lines = block.split(/\r?\n/).filter(function(l){ return l.trim() !== ''; });
+      if (!lines.length) return;
+      if (/^WEBVTT/.test(lines[0])) lines.shift();
+      if (!lines.length) return;
+      if (/^(NOTE|STYLE|REGION)\b/.test(lines[0])) return;
+      var ti = -1;
+      for (var i = 0; i < lines.length; i++){ if (lines[i].indexOf('-->') >= 0){ ti = i; break; } }
+      if (ti < 0) return;
+      var parts = lines[ti].split('-->');
+      var start = parseTimecode(parts[0]);
+      var end = parseTimecode(String(parts[1] || '').trim().split(/\s+/)[0]);
+      if (start === null) return;
+      var body = lines.slice(ti + 1).join('\n');
+      cues.push({ start: start, end: end === null ? start + 2 : end, text: body });
+    });
+    return { format: isVtt ? 'webvtt' : 'srt', cues: normalizeCues(cues) };
+  }
+  function toSRT(cues){
+    return normalizeCues(cues).map(function(c, i){
+      return (i + 1) + '\n' + fmtTime(c.start, ',') + ' --> ' + fmtTime(c.end, ',') + '\n' + c.text;
+    }).join('\n\n') + (cues && cues.length ? '\n' : '');
+  }
+  function toWebVTT(cues){
+    var body = normalizeCues(cues).map(function(c){
+      return fmtTime(c.start, '.') + ' --> ' + fmtTime(c.end, '.') + '\n' + c.text;
+    }).join('\n\n');
+    return 'WEBVTT\n\n' + body + (body ? '\n' : '');
+  }
+  function cueAt(cues, t){
+    if (!cues || !(t >= 0)) return null;
+    for (var i = 0; i < cues.length; i++){
+      if (t >= cues[i].start && t < cues[i].end) return { index: i, cue: cues[i] };
+      if (cues[i].start > t) break;
+    }
+    return null;
+  }
+  function editCue(cues, index, text){
+    var out = normalizeCues(cues).map(function(c){ return { start: c.start, end: c.end, text: c.text }; });
+    if (index < 0 || index >= out.length) return out;
+    var t = cleanText(text);
+    if (!t) out.splice(index, 1); else out[index].text = t;
+    return normalizeCues(out);
+  }
+  function addSpeechCue(cues, start, end, text){
+    var out = normalizeCues(cues);
+    var t = cleanText(text);
+    if (!t || !(start >= 0)) return out;
+    out.push({ start: start, end: (end > start ? end : start + 2), text: t });
+    return normalizeCues(out);
+  }
+  function duckVolume(original, dubbing, level){
+    var o = Math.min(1, Math.max(0, +original || 0));
+    if (!dubbing) return o;
+    var l = (level == null ? 0.15 : Math.min(1, Math.max(0, +level)));
+    return Math.min(o, l);
+  }
+  var DEFAULT_PREFS = {
+    captionsOn: true, fontSize: 20, position: 'bottom',
+    recogLang: 'en-US', dubOn: false, dubLang: 'en-US',
+    voiceURI: '', pitch: 1, rate: 1, duckLevel: 0.15
+  };
+  function mergePrefs(saved){
+    var out = {}, k;
+    for (k in DEFAULT_PREFS) out[k] = DEFAULT_PREFS[k];
+    if (saved && typeof saved === 'object'){
+      for (k in DEFAULT_PREFS){
+        if (saved[k] === undefined || saved[k] === null) continue;
+        if (typeof DEFAULT_PREFS[k] === 'number'){
+          var n = +saved[k]; if (isFinite(n)) out[k] = n;
+        } else if (typeof DEFAULT_PREFS[k] === 'boolean'){
+          out[k] = !!saved[k];
+        } else out[k] = String(saved[k]);
+      }
+    }
+    out.fontSize = Math.min(40, Math.max(12, out.fontSize));
+    out.pitch = Math.min(2, Math.max(0.5, out.pitch));
+    out.rate = Math.min(2, Math.max(0.5, out.rate));
+    out.duckLevel = Math.min(1, Math.max(0, out.duckLevel));
+    if (out.position !== 'top') out.position = 'bottom';
+    return out;
+  }
+  function validateVoiceProfile(p){
+    if (!p || typeof p !== 'object') return { ok: false, reason: 'empty' };
+    if (p.ownVoice !== true) return { ok: false, reason: 'own-voice-only' };
+    if (p.consent !== true) return { ok: false, reason: 'consent-required' };
+    if (!String(p.name || '').trim()) return { ok: false, reason: 'name-required' };
+    return { ok: true };
+  }
+  function recognitionCtor(env){
+    if (!env) return null;
+    return env.SpeechRecognition || env.webkitSpeechRecognition || null;
+  }
+  function translationAvailable(env){
+    return !!(env && env.Translator && typeof env.Translator.create === 'function');
+  }
+  return {
+    parseTimecode: parseTimecode, fmtTime: fmtTime, parseCaptions: parseCaptions,
+    toSRT: toSRT, toWebVTT: toWebVTT, cueAt: cueAt, editCue: editCue,
+    addSpeechCue: addSpeechCue, normalizeCues: normalizeCues,
+    duckVolume: duckVolume, DEFAULT_PREFS: DEFAULT_PREFS, mergePrefs: mergePrefs,
+    validateVoiceProfile: validateVoiceProfile,
+    recognitionCtor: recognitionCtor, translationAvailable: translationAvailable
+  };
+})();
+
+(function(){
+  'use strict';
+  if (typeof renderWatch !== 'function' || typeof document === 'undefined') return;
+  var PREFS_KEY = 'nexastream_captions_dub_prefs';
+  var PROFILE_KEY = 'nexastream_voice_profile';
+  var LANGS = [
+    ['en-US','English (US)'], ['pt-BR','Português (Brasil)'], ['es-ES','Español'],
+    ['fr-FR','Français'], ['de-DE','Deutsch'], ['it-IT','Italiano'],
+    ['ja-JP','日本語'], ['ko-KR','한국어'], ['zh-CN','中文'], ['hi-IN','हिन्दी'],
+    ['ar-SA','العربية'], ['ru-RU','Русский']
+  ];
+  function loadPrefs(){
+    try { return NSD.mergePrefs(JSON.parse(localStorage.getItem(PREFS_KEY) || 'null')); }
+    catch(e){ return NSD.mergePrefs(null); }
+  }
+  function savePrefs(p){ try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch(e){} }
+  function loadProfile(){
+    try { var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+      return (p && NSD.validateVoiceProfile(p).ok) ? p : null; }
+    catch(e){ return null; }
+  }
+  function langOptions(sel){
+    return LANGS.map(function(l){
+      return '<option value="' + l[0] + '"' + (l[0] === sel ? ' selected' : '') + '>' + l[1] + '</option>';
+    }).join('');
+  }
+  var _nsdPrevRenderWatch = renderWatch;
+  renderWatch = function(id){
+    _nsdPrevRenderWatch(id);
+    var player = $('watchPlayer'); if (!player) return;
+    var wrap = player.closest ? player.closest('.player-wrap') : player.parentNode;
+    if (!wrap || !wrap.parentNode) return;
+    var prefs = loadPrefs();
+    var cues = [];
+    var contentSrc = player.currentSrc || player.src || '';
+    var originalVolume = player.volume;
+    var lastSpokenKey = null;
+    var recog = null, recogWanted = false, speechStartAt = null, interimText = '';
+    var trackEl = null, trackUrl = null;
+    var dead = false;
+
+    var overlay = document.createElement('div');
+    overlay.id = 'nsdOverlay';
+    overlay.setAttribute('aria-live', 'polite');
+    overlay.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);max-width:92%;' +
+      'background:rgba(0,0,0,.78);color:#fff;padding:4px 12px;border-radius:8px;text-align:center;' +
+      'line-height:1.35;pointer-events:none;display:none;z-index:5;white-space:pre-wrap';
+    wrap.appendChild(overlay);
+
+    var panel = document.createElement('details');
+    panel.className = 'desc-box';
+    panel.id = 'nsdPanel';
+    panel.style.marginTop = '12px';
+    panel.style.whiteSpace = 'normal';
+    var recogSupported = !!NSD.recognitionCtor(window);
+    var synthSupported = ('speechSynthesis' in window);
+    panel.innerHTML =
+      '<summary style="cursor:pointer;font-weight:800">Captions &amp; dubbing <span style="color:var(--muted);font-weight:600">(free, on this device/browser)</span></summary>' +
+      '<div style="display:grid;gap:12px;margin-top:12px">' +
+      '<p style="margin:0;color:var(--muted);font-size:13.5px;line-height:1.6">' +
+      'Auto captions and voice dub use free browser/device features only — no account, no paid service. ' +
+      'Support, languages and accuracy depend on your browser and device and are not guaranteed. ' +
+      'Browser speech recognition listens through the microphone and cannot read the video file audio directly, ' +
+      'so auto captions work best when the sound plays aloud near the microphone or when a creator narrates; ' +
+      'in Chrome, recognition audio may be sent to the browser vendor service. ' +
+      'Voice dub reads captions with a system voice — it is not the original voice.</p>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<label><input type="checkbox" id="nsdCapOn"> Captions on</label>' +
+      '<label>Size <input type="range" id="nsdFont" min="12" max="40" step="1" style="vertical-align:middle"></label>' +
+      '<label>Position <select id="nsdPos"><option value="bottom">Bottom</option><option value="top">Top</option></select></label>' +
+      '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<button class="btn small" type="button" id="nsdAutoBtn"></button>' +
+      '<label>Speech language <select id="nsdRecogLang">' + langOptions(prefs.recogLang) + '</select></label>' +
+      '<span id="nsdStatus" style="color:var(--muted);font-size:13px"></span></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<label class="btn small" style="cursor:pointer">Import SRT/WebVTT<input type="file" id="nsdImport" accept=".srt,.vtt,text/plain" style="display:none"></label>' +
+      '<button class="btn small ghost" type="button" id="nsdExpSrt">Export SRT</button>' +
+      '<button class="btn small ghost" type="button" id="nsdExpVtt">Export WebVTT</button>' +
+      '<label>Translate captions to <select id="nsdTrLang">' + langOptions(prefs.dubLang) + '</select></label>' +
+      '<button class="btn small ghost" type="button" id="nsdTranslate">Translate</button></div>' +
+      '<label style="display:grid;gap:6px">Edit captions (SRT format)' +
+      '<textarea id="nsdEdit" rows="6" style="width:100%;box-sizing:border-box" placeholder="1&#10;00:00:01,000 --&gt; 00:00:04,000&#10;Caption text"></textarea></label>' +
+      '<div><button class="btn small" type="button" id="nsdApplyEdit">Apply caption edits</button></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<label><input type="checkbox" id="nsdDubOn"> Voice dub on</label>' +
+      '<label>Dub language <select id="nsdDubLang">' + langOptions(prefs.dubLang) + '</select></label>' +
+      '<label>Voice <select id="nsdVoice" style="max-width:220px"></select></label>' +
+      '<label>Pitch <input type="range" id="nsdPitch" min="0.5" max="2" step="0.1" style="vertical-align:middle"></label>' +
+      '<label>Speed <input type="range" id="nsdRate" min="0.5" max="2" step="0.1" style="vertical-align:middle"></label>' +
+      '<label>Original volume while dubbing <select id="nsdDuck">' +
+      '<option value="0.15">15%</option><option value="0.3">30%</option><option value="0.5">50%</option>' +
+      '<option value="1">100% (no ducking)</option></select></label></div>' +
+      '<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px">' +
+      '<legend style="font-weight:800;padding:0 6px">My voice profile (optional)</legend>' +
+      '<p style="margin:0 0 10px;color:var(--muted);font-size:13.5px;line-height:1.6">' +
+      'Real voice cloning is not available free in the browser, so this profile does not clone any voice. ' +
+      'It only saves your chosen system voice, pitch, speed and language under a name, on this device only. ' +
+      'Use it only for your own voice, with your consent — never to imitate another person. ' +
+      'You can delete it at any time.</p>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<input type="text" id="nsdProfileName" placeholder="Profile name" maxlength="60">' +
+      '<label><input type="checkbox" id="nsdProfileConsent"> This is my own voice and I consent to saving this profile on this device</label>' +
+      '<button class="btn small" type="button" id="nsdProfileSave">Save my voice profile</button>' +
+      '<button class="btn small ghost" type="button" id="nsdProfileUse">Use saved profile</button>' +
+      '<button class="btn small ghost" type="button" id="nsdProfileDelete">Delete profile</button>' +
+      '<span id="nsdProfileStatus" style="color:var(--muted);font-size:13px"></span></div></fieldset>' +
+      '</div>';
+    wrap.parentNode.insertBefore(panel, wrap.nextSibling);
+
+    function q(sel){ return panel.querySelector(sel); }
+    function status(msg){ q('#nsdStatus').textContent = msg || ''; }
+    function profileStatus(msg){ q('#nsdProfileStatus').textContent = msg || ''; }
+
+    q('#nsdCapOn').checked = prefs.captionsOn;
+    q('#nsdFont').value = prefs.fontSize;
+    q('#nsdPos').value = prefs.position;
+    q('#nsdDubOn').checked = prefs.dubOn;
+    q('#nsdPitch').value = prefs.pitch;
+    q('#nsdRate').value = prefs.rate;
+    q('#nsdDuck').value = String(prefs.duckLevel);
+    var autoBtn = q('#nsdAutoBtn');
+    autoBtn.textContent = recogSupported ? 'Start auto captions' : 'Auto captions not supported in this browser';
+    autoBtn.disabled = !recogSupported;
+    if (!synthSupported){
+      q('#nsdDubOn').disabled = true;
+      status('Voice dub is not supported in this browser. Captions still work.');
+    }
+    var savedProfile = loadProfile();
+    if (savedProfile){
+      q('#nsdProfileName').value = savedProfile.name;
+      profileStatus('Saved profile: ' + savedProfile.name + ' (system voice settings only, not a voice clone).');
+    }
+
+    function persist(){ savePrefs(prefs); }
+    function applyOverlayStyle(){
+      overlay.style.fontSize = prefs.fontSize + 'px';
+      if (prefs.position === 'top'){ overlay.style.top = '8%'; overlay.style.bottom = 'auto'; }
+      else { overlay.style.bottom = '10%'; overlay.style.top = 'auto'; }
+    }
+    applyOverlayStyle();
+
+    function refreshTrack(){
+      if (trackEl){ trackEl.remove(); trackEl = null; }
+      if (trackUrl){ try { URL.revokeObjectURL(trackUrl); } catch(e){} trackUrl = null; }
+      if (!cues.length || typeof URL === 'undefined' || !URL.createObjectURL) return;
+      try {
+        trackUrl = URL.createObjectURL(new Blob([NSD.toWebVTT(cues)], { type: 'text/vtt' }));
+        trackEl = document.createElement('track');
+        trackEl.kind = 'subtitles'; trackEl.label = 'Captions';
+        trackEl.srclang = (prefs.recogLang || 'en').slice(0, 2);
+        trackEl.src = trackUrl;
+        player.appendChild(trackEl);
+        if (trackEl.track) trackEl.track.mode = prefs.captionsOn ? 'showing' : 'hidden';
+      } catch(e){ /* overlay captions still work without a track element */ }
+    }
+    function refreshEditor(){
+      var ta = q('#nsdEdit');
+      if (document.activeElement !== ta) ta.value = NSD.toSRT(cues);
+    }
+    function setCues(next, msg){
+      cues = NSD.normalizeCues(next);
+      lastSpokenKey = null;
+      refreshTrack(); refreshEditor();
+      if (msg) status(msg);
+    }
+
+    function populateVoices(){
+      var sel = q('#nsdVoice');
+      var voices = synthSupported ? window.speechSynthesis.getVoices() : [];
+      var langPrefix = (prefs.dubLang || 'en').slice(0, 2).toLowerCase();
+      var matching = voices.filter(function(v){ return (v.lang || '').toLowerCase().indexOf(langPrefix) === 0; });
+      var list = matching.length ? matching : voices;
+      sel.innerHTML = list.map(function(v){
+        return '<option value="' + esc(v.voiceURI) + '"' +
+          (v.voiceURI === prefs.voiceURI ? ' selected' : '') + '>' +
+          esc(v.name) + ' (' + esc(v.lang) + ')</option>';
+      }).join('') || '<option value="">Default system voice</option>';
+      if (sel.value) prefs.voiceURI = sel.value;
+    }
+    populateVoices();
+    if (synthSupported && window.speechSynthesis.addEventListener)
+      window.speechSynthesis.addEventListener('voiceschanged', populateVoices);
+
+    function stopDub(restore){
+      if (synthSupported) try { window.speechSynthesis.cancel(); } catch(e){}
+      lastSpokenKey = null;
+      if (restore) player.volume = originalVolume;
+    }
+    function speakCue(hit){
+      if (!synthSupported || !prefs.dubOn) return;
+      var key = hit.index + ':' + hit.cue.start + ':' + hit.cue.text;
+      if (key === lastSpokenKey) return;
+      lastSpokenKey = key;
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(hit.cue.text.replace(/\n/g, ' '));
+        u.lang = prefs.dubLang;
+        u.pitch = prefs.pitch; u.rate = prefs.rate;
+        var voices = window.speechSynthesis.getVoices();
+        for (var i = 0; i < voices.length; i++)
+          if (voices[i].voiceURI === prefs.voiceURI){ u.voice = voices[i]; break; }
+        player.volume = NSD.duckVolume(originalVolume, true, prefs.duckLevel);
+        u.onend = u.onerror = function(){
+          if (!dead && !window.speechSynthesis.speaking) player.volume = originalVolume;
+        };
+        window.speechSynthesis.speak(u);
+      } catch(e){ player.volume = originalVolume; }
+    }
+
+    function stopRecognition(){
+      recogWanted = false;
+      if (recog){ try { recog.stop(); } catch(e){} recog = null; }
+      interimText = '';
+      autoBtn.textContent = recogSupported ? 'Start auto captions' : autoBtn.textContent;
+    }
+    function startRecognition(){
+      var Ctor = NSD.recognitionCtor(window);
+      if (!Ctor){ status('Auto captions are not supported in this browser. Import an SRT/WebVTT file instead.'); return; }
+      recog = new Ctor();
+      recog.lang = prefs.recogLang;
+      recog.continuous = true;
+      recog.interimResults = true;
+      recogWanted = true;
+      speechStartAt = null;
+      recog.onresult = function(ev){
+        for (var i = ev.resultIndex; i < ev.results.length; i++){
+          var res = ev.results[i];
+          var text = res[0] && res[0].transcript ? res[0].transcript.trim() : '';
+          if (!text) continue;
+          if (speechStartAt === null) speechStartAt = Math.max(0, (player.currentTime || 0) - 1);
+          if (res.isFinal){
+            var end = Math.max(speechStartAt + 1, player.currentTime || 0);
+            setCues(NSD.addSpeechCue(cues, speechStartAt, end + 1, text));
+            speechStartAt = null; interimText = '';
+            status('Auto captions on — ' + cues.length + ' caption(s) so far. Accuracy is not guaranteed; edit below if needed.');
+          } else interimText = text;
+        }
+      };
+      recog.onerror = function(ev){
+        var err = ev && ev.error ? ev.error : 'unknown';
+        if (err === 'not-allowed' || err === 'service-not-allowed'){
+          recogWanted = false;
+          status('Microphone/recognition permission was denied, so auto captions stopped. Import an SRT/WebVTT file instead.');
+          autoBtn.textContent = 'Start auto captions';
+        } else if (err !== 'no-speech' && err !== 'aborted'){
+          status('Auto captions error: ' + err + '. Support depends on this browser/device.');
+        }
+      };
+      recog.onend = function(){
+        if (recogWanted && !dead && document.contains(panel)){
+          try { recog.start(); return; } catch(e){}
+        }
+        if (!recogWanted) autoBtn.textContent = 'Start auto captions';
+      };
+      try {
+        recog.start();
+        autoBtn.textContent = 'Stop auto captions';
+        status('Listening for speech… play the video aloud near the microphone or narrate. In Chrome, recognition audio may be sent to the browser vendor service.');
+      } catch(e){
+        recogWanted = false;
+        status('Auto captions could not start in this browser.');
+      }
+    }
+    autoBtn.onclick = function(){ if (recogWanted) { stopRecognition(); status('Auto captions stopped.'); } else startRecognition(); };
+
+    q('#nsdCapOn').onchange = function(){
+      prefs.captionsOn = this.checked; persist();
+      if (trackEl && trackEl.track) trackEl.track.mode = prefs.captionsOn ? 'showing' : 'hidden';
+      if (!prefs.captionsOn) overlay.style.display = 'none';
+    };
+    q('#nsdFont').oninput = function(){ prefs.fontSize = +this.value; persist(); applyOverlayStyle(); };
+    q('#nsdPos').onchange = function(){ prefs.position = this.value; persist(); applyOverlayStyle(); };
+    q('#nsdRecogLang').onchange = function(){
+      prefs.recogLang = this.value; persist();
+      if (recogWanted){ stopRecognition(); startRecognition(); }
+    };
+    q('#nsdDubOn').onchange = function(){
+      prefs.dubOn = this.checked; persist();
+      if (!prefs.dubOn) stopDub(true);
+      else if (!cues.length) status('Voice dub reads captions — add captions first (auto captions or import SRT/WebVTT).');
+    };
+    q('#nsdDubLang').onchange = function(){ prefs.dubLang = this.value; persist(); populateVoices(); lastSpokenKey = null; };
+    q('#nsdVoice').onchange = function(){ prefs.voiceURI = this.value; persist(); lastSpokenKey = null; };
+    q('#nsdPitch').oninput = function(){ prefs.pitch = +this.value; persist(); };
+    q('#nsdRate').oninput = function(){ prefs.rate = +this.value; persist(); };
+    q('#nsdDuck').onchange = function(){ prefs.duckLevel = +this.value; persist(); };
+    player.addEventListener('volumechange', function(){
+      if (!prefs.dubOn || !(synthSupported && window.speechSynthesis.speaking))
+        originalVolume = player.volume;
+    });
+    player.addEventListener('pause', function(){ stopDub(true); });
+    player.addEventListener('ended', function(){ stopDub(true); stopRecognition(); });
+    player.addEventListener('seeking', function(){ lastSpokenKey = null; if (synthSupported) try { window.speechSynthesis.cancel(); } catch(e){} player.volume = originalVolume; });
+
+    q('#nsdImport').onchange = function(){
+      var f = this.files && this.files[0]; if (!f) return;
+      var done = function(text){
+        var parsed = NSD.parseCaptions(text);
+        if (!parsed.cues.length){ status('No captions found in that file. Use a valid SRT or WebVTT file.'); return; }
+        prefs.captionsOn = true; q('#nsdCapOn').checked = true; persist();
+        setCues(parsed.cues, 'Imported ' + parsed.cues.length + ' caption(s) from ' + parsed.format.toUpperCase() + '.');
+      };
+      if (f.text) f.text().then(done).catch(function(){ status('Could not read that file.'); });
+      else {
+        var r = new FileReader();
+        r.onload = function(){ done(String(r.result || '')); };
+        r.onerror = function(){ status('Could not read that file.'); };
+        r.readAsText(f);
+      }
+      this.value = '';
+    };
+    function download(name, text, type){
+      try {
+        var url = URL.createObjectURL(new Blob([text], { type: type }));
+        var a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 4000);
+      } catch(e){ status('Export is not available in this browser.'); }
+    }
+    q('#nsdExpSrt').onclick = function(){
+      if (!cues.length){ status('No captions to export yet.'); return; }
+      download('nexastream-captions.srt', NSD.toSRT(cues), 'text/plain');
+    };
+    q('#nsdExpVtt').onclick = function(){
+      if (!cues.length){ status('No captions to export yet.'); return; }
+      download('nexastream-captions.vtt', NSD.toWebVTT(cues), 'text/vtt');
+    };
+    q('#nsdApplyEdit').onclick = function(){
+      var parsed = NSD.parseCaptions(q('#nsdEdit').value);
+      setCues(parsed.cues, parsed.cues.length
+        ? 'Caption edits applied: ' + parsed.cues.length + ' caption(s).'
+        : 'No valid captions in the editor — captions cleared.');
+    };
+    q('#nsdTranslate').onclick = function(){
+      if (!cues.length){ status('Add captions first, then translate them.'); return; }
+      var target = q('#nsdTrLang').value.slice(0, 2);
+      var source = (prefs.recogLang || 'en').slice(0, 2);
+      if (target === source){ status('Captions are already in that language.'); return; }
+      if (!NSD.translationAvailable(window)){
+        status('Free caption translation is not available in this browser, so nothing was translated. ' +
+          'Import a translated SRT/WebVTT file, or edit the captions manually below.');
+        return;
+      }
+      status('Translating captions on this device…');
+      window.Translator.create({ sourceLanguage: source, targetLanguage: target })
+        .then(function(tr){
+          var chain = Promise.resolve([]);
+          cues.forEach(function(c){
+            chain = chain.then(function(acc){
+              return tr.translate(c.text).then(function(t){
+                acc.push({ start: c.start, end: c.end, text: t }); return acc;
+              });
+            });
+          });
+          return chain;
+        })
+        .then(function(next){
+          prefs.dubLang = q('#nsdTrLang').value; q('#nsdDubLang').value = prefs.dubLang;
+          persist(); populateVoices();
+          setCues(next, 'Captions translated to ' + target + ' on this device. Quality is not guaranteed — edit below if needed.');
+        })
+        .catch(function(){
+          status('Free caption translation failed or is unavailable for this language pair in this browser. Nothing was changed.');
+        });
+    };
+
+    q('#nsdProfileSave').onclick = function(){
+      var profile = {
+        name: q('#nsdProfileName').value.trim(),
+        ownVoice: q('#nsdProfileConsent').checked,
+        consent: q('#nsdProfileConsent').checked,
+        voiceURI: prefs.voiceURI, pitch: prefs.pitch, rate: prefs.rate,
+        lang: prefs.dubLang, createdAt: Date.now()
+      };
+      var v = NSD.validateVoiceProfile(profile);
+      if (!v.ok){
+        profileStatus(v.reason === 'name-required'
+          ? 'Give your profile a name first.'
+          : 'Tick the consent box first — profiles are only for your own voice, with your consent.');
+        return;
+      }
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch(e){}
+      profileStatus('Saved profile: ' + profile.name + ' (system voice settings only, not a voice clone). Stored on this device only.');
+    };
+    q('#nsdProfileUse').onclick = function(){
+      var p = loadProfile();
+      if (!p){ profileStatus('No saved voice profile on this device.'); return; }
+      prefs.voiceURI = p.voiceURI || ''; prefs.pitch = p.pitch; prefs.rate = p.rate;
+      prefs.dubLang = p.lang || prefs.dubLang;
+      q('#nsdPitch').value = prefs.pitch; q('#nsdRate').value = prefs.rate;
+      q('#nsdDubLang').value = prefs.dubLang;
+      persist(); populateVoices(); lastSpokenKey = null;
+      profileStatus('Using saved profile: ' + p.name + '.');
+    };
+    q('#nsdProfileDelete').onclick = function(){
+      try { localStorage.removeItem(PROFILE_KEY); } catch(e){}
+      q('#nsdProfileName').value = ''; q('#nsdProfileConsent').checked = false;
+      profileStatus('Voice profile deleted from this device.');
+    };
+
+    var iv = setInterval(function(){
+      if (dead) return;
+      if (!document.contains(panel)){
+        dead = true; clearInterval(iv);
+        stopRecognition(); stopDub(true);
+        if (trackUrl){ try { URL.revokeObjectURL(trackUrl); } catch(e){} }
+        return;
+      }
+      var cur = $('watchPlayer');
+      if (cur && cur !== player){ player = cur; contentSrc = player.currentSrc || player.src || contentSrc; }
+      var srcNow = player.currentSrc || player.src || '';
+      if (!contentSrc && srcNow) contentSrc = srcNow;
+      var onContent = !contentSrc || !srcNow || srcNow === contentSrc;
+      if (!onContent){ overlay.style.display = 'none'; return; }
+      var hit = NSD.cueAt(cues, player.currentTime || 0);
+      var text = hit ? hit.cue.text : (recogWanted ? interimText : '');
+      if (prefs.captionsOn && text){
+        if (overlay.textContent !== text) overlay.textContent = text;
+        overlay.style.display = 'block';
+      } else overlay.style.display = 'none';
+      if (prefs.dubOn && hit && !player.paused && !player.ended) speakCue(hit);
+    }, 250);
+  };
+  window.renderWatch = renderWatch;
+})();
+
 </script>
 <script data-goatcounter="https://nexastream.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
