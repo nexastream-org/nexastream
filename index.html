@@ -3786,6 +3786,83 @@ function renderCrypto(){
   if (cryptoListCache.data){ draw(); } else { load(); }
 }
 
+
+/* ---------- NXST address derivation (genesis ceremony) ----------
+   Cosmos secp256k1 address = bech32("nxst", RIPEMD160(SHA256(compressed pubkey))).
+   This cannot be derived from the EVM address alone (keccak-based); it needs the
+   public key, available only after the local unlock above. Nothing here sends,
+   stores or asks for a password, recovery phrase or private key. */
+function ripemd160(msg){
+  var K=[0x00000000,0x5a827999,0x6ed9eba1,0x8f1bbcdc,0xa953fd4e];
+  var Kp=[0x50a28be6,0x5c4dd124,0x6d703ef3,0x7a6d76e9,0x00000000];
+  var R=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,7,4,13,1,10,6,15,3,12,0,9,5,2,14,11,8,3,10,14,4,9,15,8,1,2,7,0,6,13,11,5,12,1,9,11,10,0,8,12,4,13,3,7,15,14,5,6,2,4,0,5,9,7,12,2,10,14,1,3,8,11,6,15,13];
+  var Rp=[5,14,7,0,9,2,11,4,13,6,15,8,1,10,3,12,6,11,3,7,0,13,5,10,14,15,8,12,4,9,1,2,15,5,1,3,7,14,6,9,11,8,12,2,10,0,4,13,8,6,4,1,3,11,15,0,5,12,2,13,9,7,10,14,12,15,10,4,1,5,8,7,6,2,13,14,0,3,9,11];
+  var S=[11,14,15,12,5,8,7,9,11,13,14,15,6,7,9,8,7,6,8,13,11,9,7,15,7,12,15,9,11,7,13,12,11,13,6,7,14,9,13,15,14,8,13,6,5,12,7,5,11,12,14,15,14,15,9,8,9,14,5,6,8,6,5,12,9,15,5,11,6,8,13,12,5,12,13,14,11,8,5,6];
+  var Sp=[8,9,9,11,13,15,15,5,7,7,8,11,14,14,12,6,9,13,15,7,12,8,9,11,7,7,12,7,6,15,13,11,9,7,15,11,8,6,6,14,12,13,5,14,13,13,7,5,15,5,8,11,14,14,6,14,6,9,12,9,12,5,15,8,8,5,12,9,12,5,14,6,8,13,6,5,15,13,11,11];
+  function rol(x,n){ return ((x<<n)|(x>>>(32-n)))>>>0; }
+  function f(j,x,y,z){
+    if(j<16) return (x^y^z)>>>0;
+    if(j<32) return ((x&y)|(~x&z))>>>0;
+    if(j<48) return ((x|~y)^z)>>>0;
+    if(j<64) return ((x&z)|(y&~z))>>>0;
+    return (x^(y|~z))>>>0;
+  }
+  var ml=msg.length, total=Math.floor((ml+9+63)/64)*64;
+  var buf=new Uint8Array(total); buf.set(msg); buf[ml]=0x80;
+  var dv=new DataView(buf.buffer); dv.setUint32(total-8,(ml*8)>>>0,true); dv.setUint32(total-4,Math.floor(ml/536870912),true);
+  var h0=0x67452301,h1=0xefcdab89,h2=0x98badcfe,h3=0x10325476,h4=0xc3d2e1f0;
+  for(var off=0;off<total;off+=64){
+    var X=[]; for(var i=0;i<16;i++) X.push(dv.getUint32(off+i*4,true));
+    var a=h0,b=h1,c=h2,d=h3,e=h4,ap=h0,bp=h1,cp=h2,dp=h3,ep=h4;
+    for(var j=0;j<80;j++){
+      var t=(rol((a+f(j,b,c,d)+X[R[j]]+K[(j/16)|0])>>>0,S[j])+e)>>>0;
+      a=e;e=d;d=rol(c,10);c=b;b=t;
+      var tp=(rol((ap+f(79-j,bp,cp,dp)+X[Rp[j]]+Kp[(j/16)|0])>>>0,Sp[j])+ep)>>>0;
+      ap=ep;ep=dp;dp=rol(cp,10);cp=bp;bp=tp;
+    }
+    var tt=(h1+c+dp)>>>0; h1=(h2+d+ep)>>>0; h2=(h3+e+ap)>>>0; h3=(h4+a+bp)>>>0; h4=(h0+b+cp)>>>0; h0=tt;
+  }
+  var out=new Uint8Array(20), odv=new DataView(out.buffer);
+  [h0,h1,h2,h3,h4].forEach(function(h,i){ odv.setUint32(i*4,h,true); });
+  return out;
+}
+function bech32Encode(hrp,payload){
+  var CHARSET='qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+  function polymod(vals){ var chk=1,GEN=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3];
+    for(var i=0;i<vals.length;i++){ var b=chk>>25; chk=((chk&0x1ffffff)<<5)^vals[i];
+      for(var j=0;j<5;j++) if((b>>j)&1) chk^=GEN[j]; } return chk; }
+  var expand=[]; var i;
+  for(i=0;i<hrp.length;i++) expand.push(hrp.charCodeAt(i)>>5);
+  expand.push(0);
+  for(i=0;i<hrp.length;i++) expand.push(hrp.charCodeAt(i)&31);
+  var acc=0,bits=0,data=[];
+  for(i=0;i<payload.length;i++){ acc=(acc<<8)|payload[i]; bits+=8;
+    while(bits>=5){ bits-=5; data.push((acc>>bits)&31); } }
+  if(bits>0) data.push((acc<<(5-bits))&31);
+  var pm=polymod(expand.concat(data,[0,0,0,0,0,0]))^1, cs=[];
+  for(i=0;i<6;i++) cs.push((pm>>(5*(5-i)))&31);
+  return hrp+'1'+data.concat(cs).map(function(v){ return CHARSET[v]; }).join('');
+}
+function nxstAddressFromPubCompressed(pubHex){
+  return sha256Bytes(hexToBytes(pubHex)).then(function(digest){
+    return bech32Encode('nxst', ripemd160(digest));
+  });
+}
+function nxstCeremonyProof(){
+  var Pt=ecMul(BigInt('0x'+BC.unlockedKey));
+  var pubHex=ecPubCompressed(Pt);
+  var evm=eip55(ecAddressFromPoint(Pt));
+  return nxstAddressFromPubCompressed(pubHex).then(function(nxst){
+    var date=new Date().toISOString();
+    var message='NexaStream NXST genesis ceremony verification\nchain-id: nexastream-1\nevm: '+evm+'\nnxst: '+nxst+'\ndate: '+date;
+    return sha256Bytes(new TextEncoder().encode(message)).then(function(digest){
+      return ecSign(BC.unlockedKey,digest).then(function(sig){
+        return { evm:evm, nxst:nxst, pubkey:pubHex, date:date, message:message, signature:sig.r+sig.s };
+      });
+    });
+  });
+}
+
 /* ---------- Wallet view ---------- */
 function renderWallet(){
   var el = $('walletContent'); if (!el) return;
@@ -3837,7 +3914,11 @@ function renderWallet(){
       '<div class="two-col" style="gap:14px"><div class="field"><label for="nstTo">Send NST (test) to (address)</label><input id="nstTo" placeholder="0x…" autocapitalize="none" spellcheck="false"></div>' +
       '<div class="field"><label for="nstAmt">Amount (NST, test)</label><input id="nstAmt" type="number" step="0.5" min="0" placeholder="10"></div></div>' +
       '<p class="hint" style="font-size:12px;color:var(--muted2);line-height:1.5;margin:0 0 10px">Validated before signing: EIP-55 address checksum, positive amount, sufficient test balance. The transfer is signed with your key and sealed in a new block on the local test chain.</p>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="nstSend">Send NST (test)</button><button class="btn" id="nstFaucet">Claim 100 test NST (faucet)</button><button class="btn ghost" id="awLock">Lock wallet</button></div><div id="nstResult" style="margin-top:10px"></div>'
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="nstSend">Send NST (test)</button><button class="btn" id="nstFaucet">Claim 100 test NST (faucet)</button><button class="btn ghost" id="awLock">Lock wallet</button></div><div id="nstResult" style="margin-top:10px"></div>' +
+      '<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px"><h3 style="font-size:15px;margin:0 0 8px">NXST address for the genesis ceremony</h3>' +
+      '<p class="kv" style="margin-bottom:10px">Derives the <b>nxst1…</b> address of this same key (Cosmos secp256k1: RIPEMD160(SHA256(compressed public key)), bech32) and signs a ceremony verification message locally. Only public material is shown — public key, addresses and signature — safe to copy and share. <b>Warning:</b> reusing a test-wallet key is weaker than fresh keys generated in the genesis ceremony. This does not launch any mainnet and moves no funds; the balance stays 0.</p>' +
+      '<button class="btn" id="nxstDerive">Derive NXST address &amp; sign verification</button>' +
+      '<div id="nxstProof" style="margin-top:10px"></div></div>'
     )
   ) + '</div>';
   bcBindTabs(el);
@@ -3895,6 +3976,17 @@ function renderWallet(){
       $('nstResult').innerHTML = '<div class="hash-box">NST transfer signed and sealed in block #' + (DB.chain.length - 1) + ' on the ' + CHAIN_LABEL + '.<br>From <span class="mono">' + esc(shortAddr(tx.from)) + '</span> → <span class="mono">' + esc(shortAddr(tx.to)) + '</span> · ' + esc(tx.amount) + ' NST (test)</div>';
       ns.disabled = false; ns.textContent = 'Send NST (test)';
     }).catch(function(e){ err.textContent = (e && e.message) || 'Transfer failed.'; err.style.display = 'block'; ns.disabled = false; ns.textContent = 'Send NST (test)'; });
+  };
+  var nd = $('nxstDerive'); if (nd) nd.onclick = function(){
+    nd.disabled = true; nd.textContent = 'Deriving & signing locally…';
+    nxstCeremonyProof().then(function(p){
+      var text = 'NexaStream NXST genesis ceremony verification\nchain-id: nexastream-1\nevm: ' + p.evm + '\nnxst: ' + p.nxst + '\ndate: ' + p.date + '\npubkey: ' + p.pubkey + '\nsignature: ' + p.signature;
+      $('nxstProof').innerHTML = '<div class="kv" style="margin-bottom:10px"><b>EVM address:</b> <span class="mono">' + esc(p.evm) + '</span><br><b>NXST address:</b> <span class="mono">' + esc(p.nxst) + '</span><br><b>Public key (compressed):</b> <span class="mono">' + esc(p.pubkey) + '</span></div>' +
+        '<div class="field"><label for="nxstProofText">Ceremony verification (public material only — copy and share)</label><textarea class="sigbox" id="nxstProofText" readonly rows="7">' + esc(text) + '</textarea></div>' +
+        '<button class="btn small" id="nxstProofCopy">Copy verification</button>';
+      var cp2 = $('nxstProofCopy'); if (cp2) cp2.onclick = function(){ var t = $('nxstProofText'); if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(function(){ toast('Ceremony verification copied.'); }); };
+      nd.disabled = false; nd.textContent = 'Derive NXST address & sign verification';
+    }).catch(function(e){ $('nxstProof').innerHTML = '<div class="form-err" style="display:block">' + esc((e && e.message) || 'Derivation failed.') + '</div>'; nd.disabled = false; nd.textContent = 'Derive NXST address & sign verification'; });
   };
 }
 
