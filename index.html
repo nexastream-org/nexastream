@@ -2879,7 +2879,7 @@ renderChrome();
 var MN = { last:null, lastErr:'', endpoint:'', newKeyPlain:null, lastWebhookResult:{}, pgOut:'', embedVideoId:null, oembedVideoId:null };
 var SITE_BASE = 'https://nexastream.org/';
 
-/* ---------- RPC helper that reports which endpoint answered ---------- */
+/* ---------- endpoint helper ---------- */
 
 /* ---------- public video shape + in-app API bridge (used by playground & SDK) ---------- */
 function pubVideo(v){
@@ -3525,7 +3525,7 @@ function handleAuthReturn(){
   if (code && pending && pending.provider === 'github'){
     var stG = q.get('state'); ssDel('nx_oauth'); cleanAuthUrl(); openAuth('login');
     if (stG !== pending.state){ authStatus('err', 'GitHub sign-in refused: OAuth state mismatch.'); return; }
-    authStatus('err', 'GitHub authorized NexaStream, but sign-in cannot complete yet: exchanging the code for a token requires a server holding the client secret, which this static site does not have. No login was faked — please use email, Ethereum, passkey or Google for now.');
+    authStatus('err', 'GitHub authorized NexaStream, but sign-in cannot complete yet: exchanging the code for a token requires a server holding the client secret, which this static site does not have. No login was faked — please use email, passkey or Google for now.');
     return;
   }
   if (code && pending && OAUTH_PROVIDERS[pending.provider]){
@@ -4184,7 +4184,7 @@ var GUIDES = [
   body:{
    en:['The official NexaStream Android app is on Google Play: version 3.1.0, package com.rork.nexastream, in full production rollout across 178 countries/regions, ages 12+. Install it only from the official listing linked on the Home page and sidebar of this site.',
        'To install: open the Google Play listing, tap Install, then open NexaStream and sign in. Updates arrive automatically through Google Play.',
-       'Honest status: creator earnings start at $0.00 (50% of net ad and Pro subscription revenue actually received; minimum payout $10; nothing is guaranteed). NexaStream will never ask for your seed phrase or private keys.'],
+       'Honest status: creator earnings start at $0.00 (50% of net ad and Pro subscription revenue actually received; minimum payout $10; nothing is guaranteed). NexaStream will never ask for your password.'],
    pt:['O app Android oficial da NexaStream está no Google Play: versão 3.1.0, pacote com.rork.nexastream, em produção total em 178 países/regiões, classificação 12 anos. Instale somente pela ficha oficial ligada na página inicial e na barra lateral deste site.',
        'Para instalar: abra a ficha no Google Play, toque em Instalar, depois abra a NexaStream e entre na sua conta. As atualizações chegam automaticamente pelo Google Play.',
        'Status honesto: os ganhos do criador começam em US$ 0,00 (50% da receita líquida de anúncios e assinaturas Pro efetivamente recebida; saque mínimo de US$ 10; nada é garantido). A NexaStream nunca pedirá sua frase-semente ou chaves privadas.'],
@@ -4558,7 +4558,7 @@ en:{ nav:'Compatibility & Accessibility', title:'Compatibility & Accessibility',
   yes:'Yes', no:'No',
   privH:'Privacy, in plain words',
   priv:['Your account, your videos, your watch cache and your seeding preferences are stored locally, in this browser (localStorage and IndexedDB). Clearing this site\u2019s data in your browser deletes them. There is no NexaStream account server in this version.',
-    'NexaStream installs no analytics tracker and does no secret tracking. Third-party resources the page itself loads — Google Fonts, the jsDelivr CDN (P2P library), the live video backend and public Ethereum RPC endpoints — receive your IP address as part of loading, like any resource on any website.',
+    'NexaStream installs no analytics tracker and does no secret tracking. Third-party resources the page itself loads — Google Fonts, the jsDelivr CDN (P2P library), the live video backend — receive your IP address as part of loading, like any resource on any website.',
     'Your language choice and an optional referral handle (?ref=) are also kept only in this browser and are never sent to a server.'],
   searchH:'How search engines see this site',
   search:['This is a single-page application: a crawler receives one HTML shell, the meta tags and JSON-LD in its head, robots.txt and sitemap.xml. There are no separate server-rendered pages per video or per language; language variants are the same page with ?lang=en, ?lang=pt and ?lang=es, declared with canonical and hreflang tags.',
@@ -4590,7 +4590,7 @@ pt:{ nav:'Compatibilidade e Acessibilidade', title:'Compatibilidade e Acessibili
   yes:'Sim', no:'Não',
   privH:'Privacidade, em palavras simples',
   priv:['Sua conta, seus vídeos, seu cache de exibição e suas preferências de compartilhamento ficam salvos localmente, neste navegador (localStorage e IndexedDB). Limpar os dados deste site no navegador apaga tudo. Nesta versão, não há servidor de contas da NexaStream.',
-    'A NexaStream não instala nenhum rastreador de análise e não faz rastreamento secreto. Recursos de terceiros que a própria página carrega — Google Fonts, a CDN jsDelivr (biblioteca P2P), o servidor de vídeos ao vivo e os endpoints públicos de RPC da Ethereum — recebem o seu endereço IP como parte do carregamento, como qualquer recurso em qualquer site.',
+    'A NexaStream não instala nenhum rastreador de análise e não faz rastreamento secreto. Recursos de terceiros que a própria página carrega — Google Fonts, a CDN jsDelivr (biblioteca P2P), o servidor de vídeos ao vivo — recebem o seu endereço IP como parte do carregamento, como qualquer recurso em qualquer site.',
     'Sua escolha de idioma e um identificador de indicação opcional (?ref=) também ficam só neste navegador e nunca são enviados a um servidor.'],
   searchH:'Como os buscadores veem este site',
   search:['Este é um aplicativo de página única: um robô de busca recebe uma única estrutura HTML, as meta tags e o JSON-LD do cabeçalho, o robots.txt e o sitemap.xml. Não há páginas separadas renderizadas no servidor por vídeo ou por idioma; as variantes de idioma são a mesma página com ?lang=en, ?lang=pt e ?lang=es, declaradas com as tags canonical e hreflang.',
@@ -4622,7 +4622,7 @@ es:{ nav:'Compatibilidad y Accesibilidad', title:'Compatibilidad y Accesibilidad
   yes:'Sí', no:'No',
   privH:'Privacidad, en palabras sencillas',
   priv:['Tu cuenta, tus videos, tu caché de visualización y tus preferencias de compartición se guardan localmente, en este navegador (localStorage e IndexedDB). Borrar los datos de este sitio en tu navegador los elimina. En esta versión no hay un servidor de cuentas de NexaStream.',
-    'NexaStream no instala ningún rastreador de análisis y no hace rastreo secreto. Los recursos de terceros que carga la propia página — Google Fonts, la CDN jsDelivr (biblioteca P2P), el servidor de videos en vivo y los endpoints públicos de RPC de Ethereum — reciben tu dirección IP como parte de la carga, como cualquier recurso en cualquier sitio web.',
+    'NexaStream no instala ningún rastreador de análisis y no hace rastreo secreto. Los recursos de terceros que carga la propia página — Google Fonts, la CDN jsDelivr (biblioteca P2P), el servidor de videos en vivo — reciben tu dirección IP como parte de la carga, como cualquier recurso en cualquier sitio web.',
     'Tu elección de idioma y un identificador de referido opcional (?ref=) también se quedan solo en este navegador y nunca se envían a un servidor.'],
   searchH:'Cómo ven este sitio los buscadores',
   search:['Es una aplicación de una sola página: un robot de búsqueda recibe una única estructura HTML, las metaetiquetas y el JSON-LD de la cabecera, robots.txt y sitemap.xml. No hay páginas separadas renderizadas en el servidor por video ni por idioma; las variantes de idioma son la misma página con ?lang=en, ?lang=pt y ?lang=es, declaradas con las etiquetas canonical y hreflang.',
@@ -4917,7 +4917,7 @@ renderSecurity = function(){
   d.className = 'panel'; d.id = 'privacyNote'; d.style.marginTop = '22px';
   d.innerHTML = '<h2 style="margin:0 0 10px;font-size:17px">Privacy — what this browser stores, in plain words</h2>' +
    '<p style="color:var(--muted);font-size:14.5px;line-height:1.65;margin:0 0 10px">Your account (with its password stored only as a SHA-256 hash), your uploaded videos (in IndexedDB), the videos you watched and chose to share with the swarm (the P2P cache), your seeding preferences, your language choice and an optional referral handle are all stored <b style="color:var(--text)">locally in this browser</b> — there is no NexaStream account server in this version. Clearing this site\u2019s data in your browser deletes all of it.</p>' +
-   '<p style="color:var(--muted);font-size:14.5px;line-height:1.65;margin:0">NexaStream installs <b style="color:var(--text)">no analytics tracker and does no secret tracking</b>. The third-party resources this page loads to work — Google Fonts, the jsDelivr CDN (the P2P library), the live video backend and public Ethereum RPC endpoints — receive your IP address as part of loading, like any resource on any website. The Compatibility &amp; Accessibility view lists exactly which browser features are used and what happens when one is missing.</p>';
+   '<p style="color:var(--muted);font-size:14.5px;line-height:1.65;margin:0">NexaStream installs <b style="color:var(--text)">no analytics tracker and does no secret tracking</b>. The third-party resources this page loads to work — Google Fonts, the jsDelivr CDN (the P2P library), the live video backend — receive your IP address as part of loading, like any resource on any website. The Compatibility &amp; Accessibility view lists exactly which browser features are used and what happens when one is missing.</p>';
   el.appendChild(d);
 };
 
