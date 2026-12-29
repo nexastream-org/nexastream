@@ -1,7 +1,7 @@
 {
   "name": "NexaStream",
   "short_name": "NexaStream",
-  "description": "NexaStream — global video platform. Creators keep 50% of net ad and subscription revenue.",
+  "description": "NexaStream — global Web3 super dApp video platform. Creators keep 50% of net ad and subscription revenue.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
