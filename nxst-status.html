@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-LRBS6SYLZS"></script>
 <script>
@@ -12,7 +15,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NexaStream Chain (NXST) Status — NexaStream</title>
-<meta name="description" content="NexaStream Chain (NXST) status: mainnet not launched, NXST worth US$0, planned 1 billion supply and open launch gates.">
+<meta name="description" content="NexaStream Chain (NXST) status: mainnet not launched, NXST worth US$0, planned 1 billion supply, viewer-fund rule defined and open launch gates.">
 <link rel="canonical" href="https://nexastream.org/nxst-status.html">
 <style>
 :root{color-scheme:dark;--bg:#0b0f17;--panel:#121a29;--text:#e8eef7;--muted:#a9b7c9;--accent:#7dd3fc;--border:#26344c}
@@ -45,24 +48,37 @@ code{word-break:break-all}li{margin:.35em 0}
 <h1>NexaStream Chain (NXST) — Status</h1>
 <p class="muted">Last updated: December 29, 2026</p>
 <div class="notice"><p><strong>Mainnet status: NOT launched.</strong> There is no live NexaStream Chain mainnet, no NXST balance, no listing and no liquidity today. NXST is worth <strong>US$0</strong>. Nothing on this page promises appreciation, a listing, dividends or earnings.</p></div>
-<p>The NexaStream Chain is the planned native chain of the NexaStream Web3 super dApp (chain-id <code>nexastream-1</code>), designed for fees, wallet-to-wallet tips, subscriptions and NexaStream Pro. Advertising revenue actually received and reconciled splits <strong>49% platform / 50% creators / 1% viewer fund</strong>; NexaStream Pro costs <strong>US$2.50/month</strong> and splits <strong>50/50</strong>. Revenue received so far is <strong>US$0.00</strong> and no payout has been made.</p>
+<p>The NexaStream Chain is the planned native chain of the NexaStream Web3 super dApp (chain-id <code>nexastream-1</code>), designed for fees, wallet-to-wallet tips and NexaStream Pro. Unified monthly split: advertising, cash donations/support on every money rail (Pix, Stripe/card, Ko-fi, Buy Me a Coffee, Patreon, international SWIFT wire (USD) and any other rail — each splits 49/50/1 only on net received and reconciled after that rail's fees; Patreon, tiers US$2.50/US$5/US$10/month, is reserved/unpublished and not linked until the owner publishes it) and the NexaStream Pro subscription are settled together each month in a ledger by source, exact to the cent, only on net revenue actually received and reconciled. Advertising and cash donations split <strong>49% platform / 50% creators / 1% viewer fund</strong>; NexaStream Pro — the only subscription plan, <strong>US$2.50/month</strong>, with no annual or extra plan — splits <strong>49/50/1</strong> (49% platform / 50% creators / 1% viewer fund). Wallet-to-wallet crypto tips also split 49/50/1 (49% platform / 50% creators / 1% viewer fund), immediately and with no platform custody: the tip flow divides the amount before signing, shows the three destinations and exact amounts to the sender, who signs the transfers (or one multi-output transaction where the network supports it); split tips stay disabled on a network until the public platform and viewer-fund receiving addresses for that network are configured by the owner, with the exact reason shown, and the network fee is paid by the sender on top of the tip and shown before signing. Ko-fi is LIVE and receiving via Stripe (Tip button active; no Ko-fi donation received yet) and splits 49/50/1 on net actually received and reconciled after Ko-fi/Stripe fees; Buy Me a Coffee is LIVE and receiving via Stripe (Instant payout via Stripe connected; no Buy Me a Coffee support received yet) and splits 49/50/1 on net actually received and reconciled after Buy Me a Coffee/Stripe fees. Available (reconciled) is <strong>US$0.00</strong> today and no payout has been made; a payout requires a reconciled balance above US$0.00, the US$10 minimum, a saved receiving method and the owner-chosen payout rail with KYC/tax setup. Estimates are never a balance and no earnings are guaranteed.</p>
 <h2>Planned tokenomics (not live)</h2>
 <ul>
 <li>Fixed planned supply: <strong>1,000,000,000 NXST</strong> (1 billion).</li>
 <li>Planned genesis allocation: 25% ecosystem, 20% liquidity, 15% treasury, 15% founder/team (4-year vesting, 1-year cliff), 10% validators, 10% mining, 5% community.</li>
-<li>Utility only: network fees, tips, subscriptions and Pro. No dividends, no yield, no promise of value.</li>
-<li>Watch to Mine pending credits are <strong>off-chain, not NXST and not withdrawable</strong>; available balance is <strong>0 NXST</strong>. See the <a href="watch-to-mine-terms.html">Watch to Mine Terms</a>.</li>
+<li>Utility only: network fees, wallet-to-wallet tips split 49/50/1 (49% platform / 50% creators / 1% viewer fund) immediately, with no platform custody, disabled per network until the public platform/viewer-fund addresses are configured by the owner and NexaStream Pro (the only subscription). No dividends, no yield, no promise of value.</li>
+<li>Watch to Mine shows only genuine watch time and the real 1% viewer fund (US$ 0.00 today); available is <strong>US$ 0.00</strong> and NXST balance is <strong>0</strong>. The miner measures real work and pays 0 NXST until mainnet. See the <a href="watch-to-mine-terms.html">Watch to Mine Terms</a>.</li>
 <li>The miner ships only in the direct Android APK and pays no reward today.</li>
 </ul>
-<h2>Launch gates still open</h2>
+<h2>Viewer fund (1%) — rule defined</h2>
+<p>The viewer-fund rule is <strong>defined</strong> (December 29, 2026) and no longer an open launch gate. Defining the rule creates no balance: the viewer fund is <strong>US$0.00</strong> today, because no revenue has been received yet.</p>
 <ul>
-<li>A 24/7 Linux host operated for the chain (not a phone, not paid cloud dependence).</li>
-<li>Key ceremony completed, with founder keys held only by the founder.</li>
-<li>Multisig in place.</li>
-<li>Viewer-fund (1%) rule finalized.</li>
-<li>Independent audit, or written risk acceptance including known dependency findings.</li>
-<li>Final genesis approval.</li>
+<li><strong>Sources — 1% of every source:</strong> advertising; cash donations/support on every money rail (Pix, Stripe/card, Ko-fi, Buy Me a Coffee, Patreon once published, international SWIFT wire (USD) and any other rail); the NexaStream Pro subscription (the only plan, US$2.50/month); and wallet-to-wallet crypto tips. Every source splits 49% platform / 50% creators / 1% viewer fund.</li>
+<li><strong>Base:</strong> only net revenue actually received and reconciled, after the fees of the rail it came through. Estimates are never a balance.</li>
+<li><strong>Settlement:</strong> monthly. Advertising, cash donations and Pro are settled together each month in the unified ledger by source, exact to the cent; the 1% of a crypto tip is separated to the viewer-fund destination at the moment of the tip (no platform custody) and joins the same monthly settlement.</li>
+<li><strong>Participation:</strong> each viewer share is proportional to genuine watch time — a video actually playing with the tab visible — measured in that month. Watch time by itself is not money, and a share exists only when real net revenue exists.</li>
+<li><strong>Today:</strong> revenue received is US$0.00, so the viewer fund is US$0.00, available is US$0.00 and no payout has been made.</li>
 </ul>
+<h2>Launch gates — checklist</h2>
+<p>Derived from the current state of the project; a gate is marked closed only when the thing itself exists, not when it is planned.</p>
+<table>
+<tr><th>Gate</th><th>Status</th><th>What closes it</th></tr>
+<tr><td>Viewer-fund (1%) rule</td><td><strong>DEFINED</strong></td><td>Closed December 29, 2026 — the rule above (1% of all sources, net received/reconciled, monthly settlement, participation by genuine watch time).</td></tr>
+<tr><td>Founder 24/7 Linux machine</td><td>OPEN</td><td>A Linux machine operated by the founder, online 24/7 to run the chain (not a phone, not paid cloud dependence). No such machine exists yet.</td></tr>
+<tr><td>Key ceremony</td><td>OPEN</td><td>Ceremony completed with founder keys generated and held only by the founder. Not done yet.</td></tr>
+<tr><td>Multisig</td><td>OPEN — 0/5 signers</td><td>Multisig created with its signers in place. Zero of five signers are set up today.</td></tr>
+<tr><td>Independent audit or written risk acceptance</td><td><strong>CLOSED — written risk acceptance</strong></td><td>Closed December 29, 2026 by the founder's written acceptance of the risk, with no paid audit, including the 4 remaining declared vulnerabilities of v0.3.0. There is still <strong>no independent audit</strong>, and none is claimed.</td></tr>
+<tr><td>Final genesis approval</td><td>OPEN</td><td>The founder's final approval of the exact genesis after every gate above closes. Not given.</td></tr>
+</table>
+<p><strong>Initial validator model, declared plainly:</strong> if the chain launches, the initial phase runs a <strong>single founder validator</strong>. That is a single point of failure — if that machine is offline, the chain halts — and it has <strong>no BFT fault tolerance</strong> until independent validators join. It is not a decentralized network at launch and is not described as one.</p>
+<p>There is no public RPC for the NexaStream Chain, no on-chain NXST balance, no payable mining reward and no promise of appreciation or listing. The miner measures real work only and pays 0 NXST until mainnet; Watch to Mine shows genuine watch time and the real viewer fund (US$0.00 today), nothing else.</p>
 <p>Until every gate closes, any NXST balance shown anywhere is not real, not on-chain and not withdrawable. Your local Web3 wallet on <a href="https://nexastream.org/">nexastream.org</a> is created and unlocked only in your browser; your keys are never sent to NexaStream.</p>
 <h2>Contact</h2>
 <p><a href="mailto:founder@nexastream.org">founder@nexastream.org</a> · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>

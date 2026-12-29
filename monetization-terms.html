@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-LRBS6SYLZS"></script>
 <script>
@@ -21,22 +24,40 @@
 <body>
 <main>
 <h1>Creator Monetization Terms</h1>
-<p class="muted">Draft prepared 2026-12-19 — not yet in force. The program activates only
+<p class="muted">Draft prepared 2026-12-19, updated 2026-12-29 — not yet in force. The program activates only
 when NexaStream receives net revenue and a payout rail is contracted.</p>
 
 <h2>1. Revenue split</h2>
 <p>Net revenue actually received and reconciled by NexaStream is split as follows:
-(a) advertising — 49% to the platform owner, 50% to the creators fund and 1% to the
-viewer fund (the viewer fund comes out of the owner's share); (b) NexaStream Pro
-subscriptions (US$2.50/month) — 50% to the platform owner and 50% to the creators fund. "Net" means amounts received after ad-network/store fees, taxes withheld, refunds,
+(a) advertising, (b) cash donations/support in money through the donation hub
+on every money rail — Pix, Stripe/card, Ko-fi, Buy Me a Coffee, Patreon, international SWIFT wire (USD) and any
+other rail — and (c) NexaStream Pro subscriptions (the only subscription plan, US$2.50/month, with no
+annual or extra plan) — each source splits 49% to the platform, 50% to the creators
+fund and 1% to the viewer fund (the viewer fund comes out of the platform share,
+never out of the creators' 50%). Any future revenue source is born under the same 49/50/1 rule — 49% platform/owner, 50% creators, 1% viewer fund, with no exception — and enters the same unified monthly settlement, only on net revenue actually received and reconciled. The three cash sources are settled together each month
+in a ledger by source, exact to the cent, only on net amounts actually received
+and reconciled after each rail's fees. Every cash donation/support rail splits 49/50/1 — Pix, Stripe/card, Ko-fi, Buy Me a Coffee, Patreon, international SWIFT wire (USD) and any other money rail — only on the net amount actually received and reconciled after that rail's fees. Patreon (membership tiers US$2.50/US$5/US$10 per month) is reserved and not published yet, so it is not linked and cannot accept support until the owner publishes it; once published, its net revenue after Patreon fees enters the same unified monthly ledger at 49% platform / 50% creators / 1% viewer fund. Ko-fi is LIVE and receiving via Stripe (Tip button active; no Ko-fi donation received yet) and splits 49/50/1 on net actually received and reconciled after Ko-fi/Stripe fees; Buy Me a Coffee is LIVE and receiving via Stripe (Instant payout via Stripe connected; no Buy Me a Coffee support received yet) and splits 49/50/1 on net actually received and reconciled after Buy Me a Coffee/Stripe fees. International wire transfer (SWIFT, USD) receiving details are published in the donations hub; net SWIFT revenue actually received and reconciled, after bank/intermediary fees, splits 49% platform / 50% creators / 1% viewer fund (49/50/1) in the same unified monthly ledger. SWIFT is not SEPA: SEPA (IBAN) is <strong>not available</strong> — no IBAN has been chosen. (d) Wallet-to-wallet crypto tips also split
+49% platform / 50% creator / 1% viewer fund, immediately and with no platform custody:
+the tip flow divides the amount in the smallest unit of the network (satoshis on
+Bitcoin, wei on Ethereum) before signing and shows the three destinations and exact
+amounts to the sender, who signs the transfers (or one multi-output transaction where
+the network supports it); the network fee is paid by the sender on top of the tip and
+is shown before signing. Crypto tips are not part of the monthly cash ledger. Split
+tips stay disabled on a network until the public platform and viewer-fund receiving
+addresses for that network are configured by the owner, with the exact reason shown
+in the interface; no splitter contract is claimed before a real deployment. The
+NexaStream Chain mainnet has not launched and NXST is worth US$0, so NXST tips
+cannot be sent yet. Available is US$0.00 today and no
+payout has been made. "Net" means amounts received after ad-network/store fees, taxes withheld, refunds,
 chargebacks and invalid-traffic adjustments, without double deduction. Dashboard estimates
 are not revenue and create no balance.</p>
 
 <h2>2. Distribution</h2>
 <p>The creators fund of each period is distributed in proportion to valid weighted
 consumption of eligible content (watch time × retention; valid Shorts views), with
-per-viewer caps. The Pro fund counts only Pro subscribers' consumption. The viewer fund
-is distributed to viewers in proportion to valid watch time, with per-viewer caps,
+per-viewer caps. The Pro fund counts only Pro subscribers' consumption. The viewer fund (1% of net advertising, cash donations and NexaStream Pro revenue
+actually received and reconciled, plus 1% of each crypto tip paid immediately
+wallet-to-wallet with no platform custody) is distributed to viewers in proportion to valid watch time, with per-viewer caps,
 self-view exclusion and anti-fraud checks; it is never paid per ad click or per ad
 impression. Rule changes apply only to future periods and are published before they
 take effect.</p>

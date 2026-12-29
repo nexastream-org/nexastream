@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-LRBS6SYLZS"></script>
 <script>
@@ -12,7 +15,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NexaStream Revenue Sharing — creators 50%, viewer fund 1%</title>
-<meta name="description" content="How NexaStream splits net revenue actually received: advertising 49% platform owner, 50% creators fund, 1% viewer fund; NexaStream Pro 50% owner, 50% creators. Distributed by valid watch time; earnings are not guaranteed.">
+<meta name="description" content="How NexaStream splits net revenue actually received and reconciled in one unified monthly settlement: advertising, cash donations and NexaStream Pro (the only subscription, US$2.50/month) each split 49% platform, 50% creators fund, 1% viewer fund. Wallet-to-wallet crypto tips also split 49/50/1 (49% platform, 50% creators, 1% viewer fund), immediately, with no platform custody. Distributed by valid watch time; earnings are not guaranteed and available is US$0.00 today.">
 <style>
   :root{--bg:#0a0710;--wine:#1d0a14;--surface:#1b1226;--border:#3a2456;--coral:#ff4d2e;--pink:#ff2e63;--green:#8dff57;--text:#fff;--muted:#b9a8cc}
   *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,var(--bg),var(--wine));color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6}
@@ -31,16 +34,21 @@
   <span class="tag">NEXASTREAM REVENUE SHARING</span>
   <h1>Creators share <span class="coral">50%</span> of net revenue.</h1>
   <p>NexaStream splits only the net revenue it actually receives and reconciles.
-  <strong>Advertising:</strong> 49% platform owner, 50% creators fund and 1% viewer fund —
-  the viewer fund comes out of the owner's share, never out of the creators' 50%.
-  <strong>NexaStream Pro subscriptions:</strong> 50% platform owner, 50% creators fund.
+  Advertising, cash donations/support (every money rail — Pix, Stripe/card,
+  Ko-fi, Buy Me a Coffee, Patreon once published, international SWIFT wire (USD), and any other rail) and
+  NexaStream Pro subscriptions are settled together each month in a ledger by
+  source, exact to the cent, only on net received and reconciled after each
+  rail's fees, and
+  <strong>each source splits 49% platform, 50% creators fund and 1% viewer
+  fund</strong> — the viewer fund comes out of the platform share, never out of
+  the creators' 50%. Wallet-to-wallet crypto tips also split 49/50/1 (49% platform, 50% creators, 1% viewer fund), immediately, with no platform custody. Any future revenue source is born under the same 49/50/1 rule — 49% platform/owner, 50% creators, 1% viewer fund, with no exception — and enters the same unified monthly settlement, only on net revenue actually received and reconciled.
   No estimates are paid out, and no revenue is promised: if there is no revenue in a
   period, there is nothing to split and every balance stays US$0.00.</p>
 
   <div class="split">
-    <div class="card"><div class="big coral">49%</div><p>Platform owner (ads)</p></div>
+    <div class="card"><div class="big coral">49%</div><p>Platform owner (every source, crypto tips included)</p></div>
     <div class="card"><div class="big green">50%</div><p>Creators fund</p></div>
-    <div class="card"><div class="big coral">1%</div><p>Viewer fund (ads)</p></div>
+    <div class="card"><div class="big coral">1%</div><p>Viewer fund (every source, crypto tips included)</p></div>
   </div>
 
   <h2>Where the money comes from</h2>
@@ -48,14 +56,45 @@
     <p><strong>Advertising.</strong> Ads may run before or during videos, in the feed and,
     where the format allows, around Shorts. Ads are always identified as advertising.
     Only valid impressions count; artificial or incentivized invalid traffic is never
-    monetized. The viewer fund (1% of net ad revenue actually received) is shared with
+    monetized. The viewer fund (1% of net advertising, cash donations and NexaStream Pro revenue actually received and reconciled, plus 1% of each crypto tip, paid immediately wallet-to-wallet with no platform custody) is shared with
     viewers in proportion to valid watch time, with per-viewer caps, self-view exclusion
     and anti-fraud checks. It is never paid per ad click or per ad impression, and
     earnings are not guaranteed.</p>
-    <p><strong>NexaStream Pro — US$2.50/month.</strong> One optional plan: an ad-free
-    viewing experience and Pro features as they are released. Half of the net Pro revenue
-    goes to the creators fund, distributed by what Pro subscribers actually watch — so
-    subscribing supports the creators you spend time with.</p>
+    <p><strong>Cash donations/support — every money rail.</strong> Donations and
+    support in money through the donation hub split the same 49% platform / 50%
+    creators fund / 1% viewer fund (49/50/1) on <strong>every</strong> rail — Pix,
+    Stripe/card, Ko-fi, Buy Me a Coffee, Patreon, international SWIFT wire (USD) and any other money rail — only on
+    the net amount actually received and reconciled after that rail's fees, in the
+    unified monthly ledger by source. Patreon (membership tiers US$2.50/US$5/US$10
+    per month) is <strong>reserved and not published yet</strong>: it is not linked
+    and cannot accept support until the owner publishes it; once published, its net
+    revenue after Patreon fees enters the same 49/50/1 split. Ko-fi is <strong>LIVE and receiving via Stripe</strong> (Tip button active; no
+    Ko-fi donation received yet) and splits 49/50/1 on net actually received and
+    reconciled after Ko-fi/Stripe fees. Buy Me a Coffee is <strong>LIVE and receiving via Stripe</strong>
+    (Instant payout via Stripe connected; no Buy Me a Coffee support received
+    yet) and splits 49/50/1 on net actually received and reconciled after
+    Buy Me a Coffee/Stripe fees. International wire transfer (SWIFT, USD) receiving details are
+    published in the donation hub; net SWIFT revenue actually received and
+    reconciled, after bank/intermediary fees, splits 49/50/1 in the same
+    unified monthly ledger. SWIFT is not SEPA: SEPA (IBAN) is not available —
+    no IBAN has been chosen. The donor sees this split before choosing a method.</p>
+    <p><strong>NexaStream Pro — US$2.50/month.</strong> The only subscription plan,
+    with no annual or extra plan: an ad-free viewing experience and Pro features as
+    they are released. Net Pro revenue actually received and reconciled splits
+    49% platform / 50% creators fund / 1% viewer fund; the creators fund is
+    distributed by what Pro subscribers actually watch — so subscribing supports
+    the creators you spend time with.</p>
+    <p><strong>Crypto tips.</strong> Wallet-to-wallet crypto tips also split
+    <strong>49% platform / 50% creators / 1% viewer fund</strong>, immediately and with
+    <strong>no platform custody</strong>: the tip flow divides the amount in the smallest unit of the
+    network (satoshis on Bitcoin, wei on Ethereum) before signing and shows the three destinations
+    and exact amounts to the sender, who signs the transfers (or one multi-output transaction where
+    the network supports it). The network fee is paid by the sender on top of the tip and is shown
+    before signing. Crypto tips are not part of the monthly cash ledger. Split tips stay disabled on
+    a network until the public platform and viewer-fund receiving addresses for that network are
+    configured by the owner, with the exact reason shown in the interface; no splitter contract is
+    claimed before a real deployment. The NexaStream Chain mainnet has not launched and NXST is
+    worth US$0, so NXST tips cannot be sent yet.</p>
   </div>
 
   <h2>How the creators fund is distributed</h2>
@@ -64,7 +103,7 @@
   streams, and valid Shorts views. Per-viewer caps, self-view exclusion and anti-fraud
   checks apply. Purchased views, bots and invalid traffic earn nothing and can remove a
   channel from the program.</p>
-  <p class="muted">Example: if the Pro creators fund is US$125 in a month and a creator
+  <p class="muted">Example: if the Pro creators fund (the creators' 50% share) is US$125 in a month and a creator
   accounts for 20% of eligible Pro watch time, that creator's share is US$25 — before any
   payout fees disclosed in the creator terms.</p>
 
@@ -86,8 +125,10 @@
   Identity or tax information may be required where the law or the payout provider demands it.</p>
 
   <h2>Current status</h2>
-  <p class="muted">This program activates when NexaStream receives its first net advertising
-  or subscription revenue and the payout rail is contracted. Until then, creator balances
+  <p class="muted">This program activates when NexaStream receives its first net advertising,
+  cash-donation or subscription revenue and the payout rail is contracted. Split crypto tips
+  activate per network only when the public platform and viewer-fund receiving addresses for that
+  network are configured by the owner; until then they stay disabled with the reason shown. Until then, creator balances
   are US$0.00 and this page describes the published rules, not earnings.</p>
 
   <p><a href="monetization-terms.html">Creator Monetization Terms</a> ·

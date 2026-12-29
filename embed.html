@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-LRBS6SYLZS"></script>
 <script>
@@ -53,8 +56,10 @@ code{word-break:break-all}li{margin:.35em 0}
   fetch('https://mesh-brasil-backend.rork.app/v1/videos/'+encodeURIComponent(id))
     .then(function(r){if(!r.ok)throw new Error('Video not found ('+r.status+')');return r.json();})
     .then(function(j){var v=j.video||j;
-      box.innerHTML='<video controls playsinline style="width:100%;max-width:960px;background:#000" poster="'+(v.thumbUrl||'')+'" src="'+v.videoUrl+'"></video><p><a href="https://nexastream.org/watch/?v='+encodeURIComponent(v.id)+'">'+String(v.title||'Watch on NexaStream').replace(/</g,'&lt;')+'</a> · NexaStream</p>';})
-    .catch(function(e){box.innerHTML='<p>'+e.message+'</p>';});
+      var esc=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+      var safeUrl=function(x){x=String(x||'');return /^https:\/\//i.test(x)?x:'';};
+      box.innerHTML='<video controls playsinline style="width:100%;max-width:960px;background:#000" poster="'+esc(safeUrl(v.thumbUrl))+'" src="'+esc(safeUrl(v.videoUrl))+'"></video><p><a href="https://nexastream.org/watch/?v='+encodeURIComponent(v.id||'')+'">'+esc(v.title||'Watch on NexaStream')+'</a> · NexaStream</p>';})
+    .catch(function(e){box.innerHTML='<p>'+String(e&&e.message||'Video unavailable').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];})+'</p>';});
 })();
 </script>
 <p>oEmbed: <code>https://mesh-brasil-backend.rork.app/oembed?url=https://mesh-brasil-backend.rork.app/v/VIDEO_ID</code> returns oEmbed 1.0 JSON with an iframe embed. Public read API: <code>GET /v1/health</code>, <code>GET /v1/feed</code>, <code>GET /v1/videos</code>, <code>GET /v1/videos/VIDEO_ID</code>, <code>GET /v1/channels</code> on <code>https://mesh-brasil-backend.rork.app</code>. No paid gateway; browser API keys are local only, with no server-side key enforcement.</p>
