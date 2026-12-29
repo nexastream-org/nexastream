@@ -807,7 +807,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div id="reportReasons"></div>
     <div class="field" style="margin-top:12px"><label for="reportDetails">Details (optional)</label><textarea id="reportDetails" rows="3" maxlength="2000" placeholder="What happened? Include timestamps or usernames if relevant. Do not attach or paste suspected CSAM."></textarea></div>
     <div class="field"><label for="reportContact">Reply email (optional)</label><input id="reportContact" type="email" autocomplete="email" placeholder="Only if you want a reply"></div>
-    <p class="sub">This prepares an addressed email to <b>railancosta0@gmail.com</b>, the monitored safety contact. The report is delivered when you press <b>Send</b> in your email app. Read the <a href="https://nexastream.org/child-safety.html" target="_blank" rel="noopener">Child Safety Standards</a>. If a child is in immediate danger, contact local emergency services first.</p>
+    <p class="sub">This prepares an addressed email to <b>founder@nexastream.org</b>, the monitored safety contact. The report is delivered when you press <b>Send</b> in your email app. Read the <a href="https://nexastream.org/child-safety.html" target="_blank" rel="noopener">Child Safety Standards</a>. If a child is in immediate danger, contact local emergency services first.</p>
     <div class="form-ok" id="reportStatus" role="status" aria-live="polite" style="display:none"></div>
     <button class="btn primary" style="width:100%" id="reportSubmit">Prepare report email</button>
     <p class="switch"><button id="reportClose" type="button" style="color:var(--muted)">Cancel</button></p>
@@ -1187,7 +1187,7 @@ $('reportSubmit').addEventListener('click', function(){
   var protocol = uid('NXREP').toUpperCase();
   var details = $('reportDetails').value.trim().slice(0,2000);
   var contact = $('reportContact').value.trim().slice(0,254);
-  var report = { id: protocol, type:t.type, targetId:t.targetId, targetOwnerId:ownerId, targetUrl:targetUrl, reporterId:u ? u.id : 'anonymous', reporterUsername:u ? u.username : null, contact:contact || null, reason:sel.value, details:details, snapshot:snapshot, status:'email-draft-prepared', delivery:'email-to-railancosta0@gmail.com', createdAt:Date.now() };
+  var report = { id: protocol, type:t.type, targetId:t.targetId, targetOwnerId:ownerId, targetUrl:targetUrl, reporterId:u ? u.id : 'anonymous', reporterUsername:u ? u.username : null, contact:contact || null, reason:sel.value, details:details, snapshot:snapshot, status:'email-draft-prepared', delivery:'email-to-founder@nexastream.org', createdAt:Date.now() };
   DB.reports.push(report); save(); renderChrome();
   var subject = '[NexaStream Report] ' + sel.value + ' — ' + protocol;
   var body = [
@@ -1208,7 +1208,7 @@ $('reportSubmit').addEventListener('click', function(){
     '',
     'Safety note: do not attach suspected CSAM. This report was prepared in NexaStream and delivered by email to the designated safety contact.'
   ].join('\n');
-  var href = 'mailto:railancosta0@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  var href = 'mailto:founder@nexastream.org?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   var st = $('reportStatus');
   st.innerHTML = '<b>Protocol ' + esc(protocol) + ' prepared.</b><br><a class="btn primary" style="margin-top:10px" href="' + esc(href) + '">Open addressed email and press Send</a><br><span style="font-size:13px">The report reaches NexaStream only after the email is sent. A local copy with this protocol was saved on this device.</span>';
   st.style.display = 'block';
@@ -1737,7 +1737,7 @@ function renderModeration(){
       (r.status==='open' ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn small" data-mdismiss="'+r.id+'">Dismiss report</button>'+(canRemove ? '<button class="btn small danger" data-mremove="'+r.id+'">Remove reported '+(r.type==='video'?'video':'comment')+'</button>' : '')+(targetUser ? '<button class="btn small danger" data-mblock="'+r.id+'">Block reported user</button>' : '')+'</div>' : '')+'</div>';
   }
   el.innerHTML = '<h2 class="section-title">Moderation panel <span class="tag">Admin</span></h2>'+
-    '<p style="color:var(--muted);font-size:14.5px;line-height:1.6;max-width:680px">Reports prepared in this browser are copied here; the authoritative delivery channel is the addressed email to railancosta0@gmail.com. This local panel can remove local content and suspend local accounts, but it cannot remove backend-hosted content by itself — backend reports must be actioned by the designated safety contact after the email is received.</p>'+
+    '<p style="color:var(--muted);font-size:14.5px;line-height:1.6;max-width:680px">Reports prepared in this browser are copied here; the authoritative delivery channel is the addressed email to founder@nexastream.org. This local panel can remove local content and suspend local accounts, but it cannot remove backend-hosted content by itself — backend reports must be actioned by the designated safety contact after the email is received.</p>'+
     '<h3 style="font-size:16px;margin:22px 0 12px">Open reports ('+open.length+')</h3>'+
     (open.length ? open.map(card).join('') : '<div class="empty"><b>Queue is clear</b>No open reports right now.</div>')+
     (closed.length ? '<h3 style="font-size:16px;margin:26px 0 12px">Handled ('+closed.length+')</h3>'+closed.map(card).join('') : '');
@@ -1960,7 +1960,7 @@ function donationMethodsHTML(){
   }).join('');
 }
 function donationsPanelHTML(){
-  return '<h2>Donations</h2><p class="kv">Support NexaStream and its creators with a donation. Every method below activates as soon as its official destination is configured — until then it is marked "Being activated", with no checkout and no card details collected on this page. Questions: <a href="mailto:railancosta0@gmail.com">railancosta0@gmail.com</a>.</p>' + donationMethodsHTML();
+  return '<h2>Donations</h2><p class="kv">Support NexaStream and its creators with a donation. Every method below activates as soon as its official destination is configured — until then it is marked "Being activated", with no checkout and no card details collected on this page. Questions: <a href="mailto:founder@nexastream.org">founder@nexastream.org</a>.</p>' + donationMethodsHTML();
 }
 document.addEventListener('DOMContentLoaded', function(){ var hd = document.getElementById('homeDonations'); if (hd && typeof donationsPanelHTML === 'function') hd.innerHTML = donationsPanelHTML(); });
 function renderPro(){
@@ -2030,7 +2030,7 @@ function renderPayouts(){
   var u = me();
   el.innerHTML = '<h2 class="section-title">Creator payouts</h2>' +
     '<div class="panel"><p style="line-height:1.65;font-size:14.5px">Creators keep <b>50%</b> of net advertising revenue actually received and reconciled (advertising split: <b>49% platform / 50% creators / 1% viewer fund</b>) and <b>50%</b> of net NexaStream Pro subscription revenue. Balances start at <b>$0.00</b>; the minimum payout is <b>$10</b> and no payout has been made yet.</p>' +
-    '<p class="kv">' + (u ? 'Payout details are arranged with the platform owner once your confirmed balance reaches the minimum. Questions: <a href="mailto:railancosta0@gmail.com">railancosta0@gmail.com</a>.' : 'Log in to see your creator balance. Questions: <a href="mailto:railancosta0@gmail.com">railancosta0@gmail.com</a>.') + '</p>' +
+    '<p class="kv">' + (u ? 'Payout details are arranged with the platform owner once your confirmed balance reaches the minimum. Questions: <a href="mailto:founder@nexastream.org">founder@nexastream.org</a>.' : 'Log in to see your creator balance. Questions: <a href="mailto:founder@nexastream.org">founder@nexastream.org</a>.') + '</p>' +
     '<p class="kv">Full rules: <a href="https://nexastream.org/revenue-sharing.html">Revenue Sharing</a> and <a href="https://nexastream.org/monetization-terms.html">Creator Monetization Terms</a>.</p></div>';
 }
 function renderNotifications(){
@@ -2864,7 +2864,7 @@ function renderSecurity(){
   rows += row(escOk, 'All user content is escaped before rendering (XSS)', 'Every title, comment and name rendered by the app passes through the escaping helper; a self-test just ran in your browser.');
   rows += row(true, 'Passwords are hashed, never stored in plain text', 'Local accounts store a SHA-256 password hash in this browser only.');
   rows += row(true, 'No payment details are collected on this page', 'Subscriptions run through Google Play in the Android app; donation methods activate only with an official destination, and no card form exists here.');
-  rows += row(false, 'Independent third-party security audit — not performed', 'The checks above are self-tests executed in your browser, not an external audit. Report issues to <a href="mailto:railancosta0@gmail.com">railancosta0@gmail.com</a>.');
+  rows += row(false, 'Independent third-party security audit — not performed', 'The checks above are self-tests executed in your browser, not an external audit. Report issues to <a href="mailto:founder@nexastream.org">founder@nexastream.org</a>.');
   el.innerHTML = '<h2 class="section-title">Security review</h2>' +
     '<p style="color:var(--muted);font-size:14.5px;line-height:1.65;max-width:760px;margin-bottom:6px">Honest scope: this page runs in your browser, accounts and local videos live on this device, and safety reports are delivered by email to the designated contact. See the <a href="https://nexastream.org/privacy.html">Privacy Policy</a> and <a href="https://nexastream.org/child-safety.html">Child Safety Standards</a>.</p>' +
     '<div class="panel">' + rows + '</div>';
@@ -3053,7 +3053,7 @@ function renderMarketplace(){
   var el = $('marketplaceContent'); if (!el) return;
   el.innerHTML = '<h2 class="section-title">Promotion marketplace</h2>' +
     '<div class="panel"><p style="line-height:1.65;font-size:14.5px">Creators will be able to offer promotion slots to advertisers here. The marketplace checkout is not active yet, no listing can be bought on this page today, and no payment details are collected here.</p>' +
-    '<p class="kv">Advertising on NexaStream today runs through identified ad placements. Revenue actually received splits <b>49% platform / 50% creators / 1% viewer fund</b>. Interested advertisers and creators: <a href="mailto:railancosta0@gmail.com">railancosta0@gmail.com</a>.</p></div>';
+    '<p class="kv">Advertising on NexaStream today runs through identified ad placements. Revenue actually received splits <b>49% platform / 50% creators / 1% viewer fund</b>. Interested advertisers and creators: <a href="mailto:founder@nexastream.org">founder@nexastream.org</a>.</p></div>';
 }
 
 window.renderMarketplace = renderMarketplace;
@@ -3063,7 +3063,7 @@ function renderEcosystem(){
   var el = $('ecosystemContent'); if (!el) return;
   el.innerHTML = '<h2 class="section-title">Ecosystem &amp; partnerships</h2>' +
     '<div class="panel"><p style="line-height:1.65;font-size:14.5px">NexaStream connects viewers, creators and communities on the web, in the official Android app and in the desktop apps. Monetization is advertising, the NexaStream Pro subscription ($2.50/month) and donations (channel being set up).</p>' +
-    '<p class="kv">Partnerships are an honest business step: there are no integrated partners to announce yet, and none are invented here. Partnership contact: <a href="mailto:railancosta0@gmail.com">railancosta0@gmail.com</a>.</p>' +
+    '<p class="kv">Partnerships are an honest business step: there are no integrated partners to announce yet, and none are invented here. Partnership contact: <a href="mailto:founder@nexastream.org">founder@nexastream.org</a>.</p>' +
     '<p class="kv"><a href="https://play.google.com/store/apps/details?id=com.rork.nexastream" target="_blank" rel="noopener">Android app on Google Play</a> · <a href="https://nexastream.org/support.html">Help &amp; support</a></p></div>';
 }
 
